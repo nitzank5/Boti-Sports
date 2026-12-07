@@ -17,14 +17,15 @@
 | לוח שידורים | ONE `https://www.one.co.il/api/tv-schedule/DD-MM-YYYY` | `functions/_lib/sources/one-tv.ts` |
 | חדשות ONE | `https://api.one.co.il/JSON/v6/Articles/League/{1,5,14}` | `functions/_lib/sources/one-news.ts` |
 | חדשות ספורט 1 | WordPress REST של `sport1.maariv.co.il` (קטגוריות 1190/1196/1200) | `functions/_lib/sources/sport1.ts` |
-| חדשות וואלה | RSS `https://rss.walla.co.il/feed/{157,160,166}` | `functions/_lib/sources/walla.ts` |
+| חדשות ספורט 5 | HTML של דפי הליגות `https://www.sport5.co.il/liga.aspx?FolderID={44,251,397}` (אין RSS) | `functions/_lib/sources/sport5.ts` |
 | חדשות ynet | RSS `https://www.ynet.co.il/Integration/StoryRss3.xml` (מסווג לפי ליגה) | `functions/_lib/sources/ynet.ts` |
 
 כל המקורות לא רשמיים. כל מקור נמצא בקובץ נפרד, כך שאתר שנשבר דורש תיקון בקובץ אחד בלבד.
 
 **מוזרויות ידועות**
 - שעות ב-ONE מגיעות בשעון ישראל ללא אזור זמן.
-- ב-וואלה ה-`pubDate` מסומן GMT אבל הוא בפועל שעון ישראל.
+- ספורט 5 נקרא מ-HTML, ולכן הוא המקור שהכי סביר שיישבר. ה-parser זורק שגיאה ברורה כשלא נמצאו כתבות. תאריכים מופיעים בשני סדרים ("12:06 - 07.12.26" או "07.12.26 - 10:44"), ו-` משמש אצלם כגרש.
+- וואלה הוסר: הוא חזר על הכתבות של ספורט 1.
 - ONE מפרסם לוח שידורים לכ-5 ימים קדימה בלבד.
 - ESPN הפסיק לכסות את ליגת העל במאי 2025, ולכן כל נתוני המשחקים מגיעים מ-ONE.
 

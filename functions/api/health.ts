@@ -5,7 +5,7 @@ import { fetchOneLeague } from '../_lib/sources/one-league';
 import { fetchOneNews } from '../_lib/sources/one-news';
 import { fetchOneTvDay } from '../_lib/sources/one-tv';
 import { fetchSport1 } from '../_lib/sources/sport1';
-import { fetchWalla } from '../_lib/sources/walla';
+import { fetchSport5 } from '../_lib/sources/sport5';
 import { fetchYnet } from '../_lib/sources/ynet';
 import { jerusalemDate } from '../_lib/time';
 
@@ -18,7 +18,7 @@ export const onRequestGet: PagesFunction = async () => {
     checks[`one-league ${l} (matches)`] = async () => (await fetchOneLeague(l)).matches.length;
     checks[`one-news ${l}`] = async () => (await fetchOneNews(l)).length;
     checks[`sport1 ${l}`] = async () => (await fetchSport1(l)).length;
-    checks[`walla ${l}`] = async () => (await fetchWalla(l)).length;
+    checks[`sport5 ${l}`] = async () => (await fetchSport5(l)).length;
   }
   const out: Record<string, string> = {};
   await Promise.all(

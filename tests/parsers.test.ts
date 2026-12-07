@@ -6,7 +6,7 @@ import { parseOneLeague } from '../functions/_lib/sources/one-league';
 import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
-import { parseWalla, wallaDate } from '../functions/_lib/sources/walla';
+import { parseSport5, sport5Date } from '../functions/_lib/sources/sport5';
 import { parseYnet } from '../functions/_lib/sources/ynet';
 import { findChannels, mentionsLeague } from '../functions/_lib/teams';
 import { jerusalemDate, jerusalemLocalToIso } from '../functions/_lib/time';
@@ -80,14 +80,24 @@ describe('news parsers', () => {
   };
   it('ONE', () => check(parseOneNews(JSON.parse(fx('one-news.json')), 'isr')));
   it('Sport1', () => check(parseSport1(JSON.parse(fx('sport1.json')), 'isr')));
-  it('Walla', () => check(parseWalla(fx('walla.xml'), 'isr')));
+  it('Sport5', () => {
+    const items = parseSport5(fx('sport5.html'), 'epl');
+    check(items);
+    expect(items.length).toBeGreaterThanOrEqual(5);
+    expect(items.some((i) => i.summary.length > 0 && i.image)).toBe(true);
+    expect(items.every((i) => !i.title.includes('`'))).toBe(true);
+  });
+  it('Sport5 fails loudly on changed markup', () => {
+    expect(() => parseSport5('<html><body>nothing</body></html>', 'epl')).toThrow();
+  });
   it('ynet (only classified football items)', () => {
     const items = parseYnet(fx('ynet.xml'));
     check(items);
     expect(items.every((i) => i.leagues.length > 0 && i.link.includes('soccer'))).toBe(true);
   });
-  it('Walla "GMT" is really Israel time', () => {
-    expect(wallaDate('Mon, 07 Dec 2026 09:23:00 GMT')).toBe('2026-12-07T07:23:00.000Z');
+  it('Sport5 dates in both orders (Israel time)', () => {
+    expect(sport5Date('12:06 - 07.12.26')).toBe('2026-12-07T10:06:00.000Z');
+    expect(sport5Date('07.12.26 - 10:44')).toBe('2026-12-07T08:44:00.000Z');
   });
 });
 
@@ -161,5 +171,15 @@ describe('stale notice threshold', () => {
     const strict = await fromSource(ctx, 'test:fresh', 'test', down, { freshEnoughMs: () => 0 });
     expect(strict.status.ok).toBe(false);
     expect(strict.status.stale).toBe(true);
+  });
+});
+
+describe('news de-duplication', () => {
+  it('keeps query ids, drops tracking params', async () => {
+    const { dedupeKey } = await import('../functions/api/news');
+    expect(dedupeKey('https://www.sport5.co.il/articles.aspx?FolderID=64&docID=1'))
+      .not.toBe(dedupeKey('https://www.sport5.co.il/articles.aspx?FolderID=64&docID=2'));
+    expect(dedupeKey('https://www.one.co.il/Article/1.html?ref=rss')).toBe(dedupeKey('https://www.one.co.il/Article/1.html'));
+    expect(dedupeKey('https://x.co.il/a?utm_source=y#top')).toBe('https://x.co.il/a');
   });
 });
