@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { LeagueKey, Match, RoundsResponse } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
-import { openTeam } from '../lib/teamSheet';
+import { openTeam } from '../lib/sheets';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { Empty, LoadError, Logo, Skeleton, SourceNotice } from '../components/ui';
 

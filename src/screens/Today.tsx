@@ -3,10 +3,9 @@ import type { Match, TodayResponse, UpcomingResponse } from '../../shared/types'
 import { LEAGUES } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
-import { openTeam } from '../lib/teamSheet';
+import { openSheet, openTeam } from '../lib/sheets';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
-import FavoritesPicker from '../components/FavoritesPicker';
 
 /** Refresh every 60s while a match is live, or should have started but isn't marked live yet. */
 function needsRefresh(matches: Match[] | undefined): boolean {
@@ -16,7 +15,6 @@ function needsRefresh(matches: Match[] | undefined): boolean {
 
 export default function Today() {
   const favs = useFavorites();
-  const [picker, setPicker] = useState(false);
   const [refreshMs, setRefreshMs] = useState<number | null>(null);
   const { data: d, error, loading, stored, reload } = useApi<TodayResponse>('/api/today', refreshMs);
   // Only needed for "next match of my teams".
@@ -54,7 +52,7 @@ export default function Today() {
             <UpdatedAgo iso={d?.updatedAt} loading={loading} error={error} onRefresh={() => { reload(); up.reload(); }} />
             <button
               type="button"
-              onClick={() => setPicker(true)}
+              onClick={() => openSheet({ kind: 'favorites' })}
               className="rounded-full bg-white px-3 py-1 text-sm font-medium shadow-sm active:bg-slate-50"
             >
               ⭐ {favs.size > 0 ? `הקבוצות שלי (${favs.size})` : 'בחירת קבוצות'}
@@ -113,7 +111,6 @@ export default function Today() {
         </section>
       )}
 
-      {picker && <FavoritesPicker onClose={() => setPicker(false)} />}
     </>
   );
 }

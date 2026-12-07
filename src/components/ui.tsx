@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { SourceStatus } from '../../shared/types';
 import { fmtAgo, fmtTime } from '../lib/format';
 import { useNow } from '../lib/api';
+import { openSheet } from '../lib/sheets';
+import { SettingsIcon } from './icons';
 
 export function UpdatedAgo({
   iso,
@@ -114,9 +116,19 @@ export function Logo({ src, size = 20, width }: { src: string | null; size?: num
 
 export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <header className="mb-3 flex items-center justify-between">
+    <header className="mb-3 flex items-center justify-between gap-2">
       <h1 className="text-2xl font-extrabold">{title}</h1>
-      {right}
+      <div className="flex items-center gap-2">
+        {right}
+        <button
+          type="button"
+          onClick={() => openSheet({ kind: 'settings' })}
+          aria-label="הגדרות"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm"
+        >
+          <SettingsIcon size={20} />
+        </button>
+      </div>
     </header>
   );
 }

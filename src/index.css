@@ -1,41 +1,68 @@
 @import "tailwindcss";
 
+/* Heebo, self-hosted (variable font: one file covers all weights). Saves two external connections. */
+@font-face {
+  font-family: "Heebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/heebo-hebrew.woff2) format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Heebo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/heebo-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --font-sans: "Heebo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --color-page: oklch(96.8% 0.007 247.896); /* page background (= slate-100) */
 }
 
 /*
- * Dark mode follows the phone/computer setting.
+ * Dark mode: <html data-theme="dark|light">, set before first paint by the script in index.html
+ * from the user's choice (settings: auto / light / dark; auto follows the phone).
  * Instead of adding dark: classes everywhere, the palette the UI uses is remapped:
  * white cards become dark slate, light greys become dark greys, dark text becomes light.
  * Use bg-[#fff] / text-[#fff] for anything that must stay truly white (e.g. channel logos).
  */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-page: oklch(12.9% 0.042 264.695);
-    --color-white: oklch(20.8% 0.042 265.755);
-    --color-slate-50: oklch(25% 0.041 262);
-    --color-slate-100: oklch(27.9% 0.041 260.031);
-    --color-slate-200: oklch(30% 0.044 258);
-    --color-slate-300: oklch(44.6% 0.043 257.281);
-    --color-slate-400: oklch(55.4% 0.046 257.417);
-    --color-slate-500: oklch(70.4% 0.04 256.788);
-    --color-slate-600: oklch(76% 0.03 255);
-    --color-slate-700: oklch(86.9% 0.022 252.894);
-    --color-slate-800: oklch(92.9% 0.013 255.508);
-    --color-slate-900: oklch(96.8% 0.007 247.896);
-    --color-amber-50: oklch(27.9% 0.077 45.635 / 0.55);
-    --color-amber-100: oklch(41.4% 0.112 45.904 / 0.6);
-    --color-amber-200: oklch(47.3% 0.137 46.201);
-    --color-amber-900: oklch(92.4% 0.12 95.746);
-    --color-emerald-700: oklch(76.5% 0.177 163.223);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: oklch(12.9% 0.042 264.695);
+  --color-white: oklch(20.8% 0.042 265.755);
+  --color-slate-50: oklch(25% 0.041 262);
+  --color-slate-100: oklch(27.9% 0.041 260.031);
+  --color-slate-200: oklch(30% 0.044 258);
+  --color-slate-300: oklch(44.6% 0.043 257.281);
+  --color-slate-400: oklch(55.4% 0.046 257.417);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-600: oklch(76% 0.03 255);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-amber-50: oklch(27.9% 0.077 45.635 / 0.55);
+  --color-amber-100: oklch(41.4% 0.112 45.904 / 0.6);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-900: oklch(92.4% 0.12 95.746);
+  --color-emerald-700: oklch(76.5% 0.177 163.223);
 }
 
 html, body { background: var(--color-page); color: var(--color-slate-900); }
 body { -webkit-tap-highlight-color: transparent; }
+
+/* iOS feel: no double-tap zoom delay, a quick dim while pressed. */
+button, a { touch-action: manipulation; }
+button:not(:disabled) { transition: opacity 0.15s; }
+button:not(:disabled):active { opacity: 0.55; }
+
+/* Sheets slide in from the left (RTL: the side a new screen enters from on iOS). */
+@keyframes sheet-in { from { transform: translateX(-100%); } to { transform: none; } }
+.sheet-in { animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .sheet-in { animation: none; } }
 .tabular { font-variant-numeric: tabular-nums; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe { padding-top: env(safe-area-inset-top); }

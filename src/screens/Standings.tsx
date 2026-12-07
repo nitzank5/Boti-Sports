@@ -3,7 +3,7 @@ import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import Rounds from './Rounds';
-import { openTeam } from '../lib/teamSheet';
+import { openTeam } from '../lib/sheets';
 import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
 type View = 'table' | 'rounds';

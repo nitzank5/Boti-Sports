@@ -3,10 +3,11 @@ import type { LeagueKey } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { norm, TEAMS } from '../../shared/teams';
 import { toggleFavorite, useFavorites } from '../lib/favorites';
+import { SheetFrame } from './Sheet';
 import { Segmented } from './ui';
 
 /** Full-screen sheet to pick favorite teams. */
-export default function FavoritesPicker({ onClose }: { onClose: () => void }) {
+export default function FavoritesPicker() {
   const favs = useFavorites();
   const [league, setLeague] = useState<LeagueKey>('isr');
   const [q, setQ] = useState('');
@@ -20,15 +21,7 @@ export default function FavoritesPicker({ onClose }: { onClose: () => void }) {
   const chosen = TEAMS.filter((t) => favs.has(t.id));
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="קבוצות מועדפות">
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-hidden px-3 pt-3">
-        <header className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold">⭐ הקבוצות שלי</h2>
-          <button type="button" onClick={onClose} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-[#fff]">
-            סיום
-          </button>
-        </header>
-
+    <SheetFrame label="הקבוצות שלי" title={<h2 className="text-2xl font-extrabold">⭐ הקבוצות שלי</h2>}>
         {chosen.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
             {chosen.map((t) => (
@@ -54,7 +47,7 @@ export default function FavoritesPicker({ onClose }: { onClose: () => void }) {
         />
         {!q && <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />}
 
-        <ul className="flex-1 divide-y divide-slate-100 overflow-y-auto rounded-xl bg-white pb-safe shadow-sm">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
           {list.map((t) => {
             const on = favs.has(t.id);
             return (
@@ -75,7 +68,6 @@ export default function FavoritesPicker({ onClose }: { onClose: () => void }) {
           })}
           {list.length === 0 && <li className="px-3 py-6 text-center text-sm text-slate-500">לא נמצאה קבוצה</li>}
         </ul>
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

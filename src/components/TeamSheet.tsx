@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
 import type { Player, PlayerPosition, TeamResponse } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { toggleFavorite, useFavorites } from '../lib/favorites';
-import { closeTeam, useOpenTeam } from '../lib/teamSheet';
+import { SheetFrame } from './Sheet';
 import { LoadError, Logo, Skeleton, SourceNotice } from './ui';
 
 const GROUPS: { pos: PlayerPosition; label: string }[] = [
@@ -13,54 +12,39 @@ const GROUPS: { pos: PlayerPosition; label: string }[] = [
   { pos: 'OTHER', label: 'אחר' },
 ];
 
-/** Full-screen squad sheet for the team opened with openTeam(). */
-export default function TeamSheet() {
-  const id = useOpenTeam();
-  useEffect(() => {
-    if (id === null) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeTeam();
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [id]);
-  if (id === null) return null;
-  return <Sheet key={id} id={id} />;
-}
-
-function Sheet({ id }: { id: number }) {
+/** Squad, coach and league stats of one team. */
+export default function TeamSheet({ id }: { id: number }) {
   const { data, error, stored, reload } = useApi<TeamResponse>(`/api/team?id=${id}`);
   const favs = useFavorites();
   const fav = favs.has(id);
   const top = data ? [...data.squad].filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, 3) : [];
 
   return (
-    <div className="pt-safe fixed inset-0 z-30 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label={data?.name ?? 'סגל'}>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-3 pb-safe">
-        <header className="sticky top-0 z-10 -mx-3 mb-3 flex items-center gap-3 bg-page px-3 py-3">
+    <SheetFrame
+      label={data?.name ?? 'סגל'}
+      actions={
+        <button
+          type="button"
+          onClick={() => toggleFavorite(id)}
+          aria-pressed={fav}
+          aria-label={fav ? 'הסרה מהקבוצות שלי' : 'הוספה לקבוצות שלי'}
+          className={`h-9 w-9 rounded-full text-lg ${fav ? 'bg-amber-100' : 'bg-white shadow-sm grayscale'}`}
+        >
+          ⭐
+        </button>
+      }
+      title={
+        <div className="flex items-center gap-3">
           <Logo src={data?.logo ?? null} size={40} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-xl font-extrabold">{data?.name ?? '…'}</h2>
+            <h2 className="truncate text-2xl font-extrabold">{data?.name ?? '…'}</h2>
             <div className="truncate text-xs text-slate-500">
               {[data?.league?.replace(/ Winner$/, ''), data?.coach && `מאמן: ${data.coach}`].filter(Boolean).join(' · ')}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => toggleFavorite(id)}
-            aria-pressed={fav}
-            aria-label={fav ? 'הסרה מהקבוצות שלי' : 'הוספה לקבוצות שלי'}
-            className={`h-9 w-9 rounded-full text-lg ${fav ? 'bg-amber-100' : 'bg-white shadow-sm grayscale'}`}
-          >
-            ⭐
-          </button>
-          <button type="button" onClick={closeTeam} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-[#fff]">
-            סגירה
-          </button>
-        </header>
-
+        </div>
+      }
+    >
         <SourceNotice sources={stored ? undefined : data?.sources} />
         {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={10} />)}
         {data && data.squad.length === 0 && <p className="py-8 text-center text-sm text-slate-500">הסגל לא זמין כרגע</p>}
@@ -98,8 +82,7 @@ function Sheet({ id }: { id: number }) {
             );
           })}
         {data && data.squad.length > 0 && <p className="mb-4 text-center text-xs text-slate-400">הנתונים לעונה הנוכחית, במשחקי הליגה בלבד</p>}
-      </div>
-    </div>
+    </SheetFrame>
   );
 }
 

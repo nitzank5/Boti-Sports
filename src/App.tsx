@@ -3,13 +3,15 @@ import Today from './screens/Today';
 import Broadcasts from './screens/Broadcasts';
 import Standings from './screens/Standings';
 import News from './screens/News';
-import TeamSheet from './components/TeamSheet';
+import SheetHost from './components/SheetHost';
+import { NewsIcon, TableIcon, TodayIcon, TvIcon } from './components/icons';
+import { prefetch } from './lib/api';
 
 const TABS = [
-  { id: 'today', label: 'היום', icon: '⚽' },
-  { id: 'tv', label: 'שידורים', icon: '📺' },
-  { id: 'tables', label: 'טבלאות', icon: '📊' },
-  { id: 'news', label: 'חדשות', icon: '📰' },
+  { id: 'today', label: 'היום', Icon: TodayIcon },
+  { id: 'tv', label: 'שידורים', Icon: TvIcon },
+  { id: 'tables', label: 'טבלאות', Icon: TableIcon },
+  { id: 'news', label: 'חדשות', Icon: NewsIcon },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -25,6 +27,23 @@ export default function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // Once the first screen is up, warm the other tabs (same URLs and saved choices they use).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const ls = (k: string, d: string) => localStorage.getItem(k) || d;
+      const league = ls('table-league', 'isr');
+      const urls: Record<TabId, string> = {
+        today: '/api/today',
+        tv: '/api/broadcasts',
+        tables: ls('table-view', 'table') === 'rounds' ? `/api/rounds?league=${league}` : `/api/standings?league=${league}`,
+        news: `/api/news?league=${ls('news-league', 'all')}`,
+      };
+      const first = fromHash();
+      prefetch(TABS.map((x) => x.id).filter((id) => id !== first).map((id) => urls[id]));
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   const go = (id: TabId) => {
     history.replaceState(null, '', `#${id}`);
     setTab(id);
@@ -40,7 +59,7 @@ export default function App() {
         {tab === 'tables' && <Standings />}
         {tab === 'news' && <News />}
       </main>
-      <TeamSheet />
+      <SheetHost />
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl">
           {TABS.map((t) => (
@@ -53,9 +72,7 @@ export default function App() {
                 tab === t.id ? 'text-emerald-700' : 'text-slate-500'
               }`}
             >
-              <span className={`text-xl ${tab === t.id ? '' : 'opacity-60 grayscale'}`} aria-hidden>
-                {t.icon}
-              </span>
+              <t.Icon size={25} strong={tab === t.id} />
               {t.label}
             </button>
           ))}

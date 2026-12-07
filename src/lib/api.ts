@@ -105,3 +105,15 @@ export function useStored<T extends string>(key: string, initial: T, allowed: re
   });
   return [v, (nv: T) => { localStorage.setItem(key, nv); setV(nv); }];
 }
+
+/** Fetch URLs in the background and keep them as stored copies, so the first
+ *  switch to another tab shows data at once (that screen still refreshes itself). */
+export function prefetch(urls: string[]) {
+  if (!navigator.onLine) return;
+  for (const url of urls) {
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && writeStored(url, j))
+      .catch(() => {});
+  }
+}
