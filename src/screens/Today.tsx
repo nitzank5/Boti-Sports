@@ -92,6 +92,14 @@ export default function Today() {
       )}
 
       {up.data && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
+      {nextFav.length > 0 && (
+        <section className="mb-5">
+          <h2 className="mb-2 text-lg font-extrabold">⭐ המשחק הבא של הקבוצות שלי</h2>
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
+            {nextFav.map((m) => <MatchRow key={m.id} m={m} fav showDay />)}
+          </ul>
+        </section>
+      )}
       {days.size > 0 && (
         <section className="mb-4">
           <h2 className="mb-2 text-lg font-extrabold">המשחקים הקרובים</h2>
@@ -106,14 +114,6 @@ export default function Today() {
         </section>
       )}
 
-      {nextFav.length > 0 && (
-        <section className="mb-4">
-          <h2 className="mb-2 text-lg font-extrabold">⭐ המשחק הבא של הקבוצות שלי</h2>
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
-            {nextFav.map((m) => <MatchRow key={m.id} m={m} fav showDay />)}
-          </ul>
-        </section>
-      )}
       {!up.data && !up.error && d && <Skeleton rows={2} />}
 
       {picker && <FavoritesPicker onClose={() => setPicker(false)} />}

@@ -113,7 +113,8 @@ export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
   };
 }
 
-export async function fetchOneLeague(league: LeagueKey): Promise<OneLeague> {
-  const raw = await fetchJson<RawLeague>(`https://www.one.co.il/api/league/${ONE_LEAGUE_IDS[league]}`);
+// ONE's origin can take 15-20s when its CDN copy has expired, hence the long timeout.
+export async function fetchOneLeague(league: LeagueKey, timeoutMs = 20000): Promise<OneLeague> {
+  const raw = await fetchJson<RawLeague>(`https://www.one.co.il/api/league/${ONE_LEAGUE_IDS[league]}`, { timeoutMs });
   return parseOneLeague(raw, league);
 }

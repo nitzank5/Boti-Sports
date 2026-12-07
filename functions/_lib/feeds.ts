@@ -8,8 +8,22 @@ import { addDays } from './time';
 
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 
+// One upstream request per league per ~20s per isolate, shared by /today, /upcoming, /standings.
+const leagueInFlight = new Map<LeagueKey, { expires: number; promise: Promise<OneLeague> }>();
+function sharedLeagueFetch(league: LeagueKey): Promise<OneLeague> {
+  const hit = leagueInFlight.get(league);
+  if (hit && hit.expires > Date.now()) return hit.promise;
+  const promise = fetchOneLeague(league);
+  leagueInFlight.set(league, { expires: Date.now() + 20000, promise });
+  promise.catch(() => leagueInFlight.delete(league));
+  return promise;
+}
+
 export function loadLeague(ctx: Ctx, league: LeagueKey): Promise<SourceResult<OneLeague>> {
-  return fromSource(ctx, `one-league:${league}`, `ONE · ${LEAGUES[league].name}`, () => fetchOneLeague(league));
+  // Answer from the saved copy after 3s if ONE is slow; the fetch finishes in the background.
+  return fromSource(ctx, `one-league:${league}`, `ONE · ${LEAGUES[league].name}`, () => sharedLeagueFetch(league), {
+    softTimeoutMs: 3000,
+  });
 }
 
 /** TV schedule for `days` days starting at `fromYmd`. Merged, de-duplicated, sorted. */

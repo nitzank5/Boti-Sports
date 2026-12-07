@@ -127,3 +127,25 @@ describe('favorites text match', () => {
     expect(mentionsAnyTeam('מכבי חיפה ניצחה', hta)).toBe(false);
   });
 });
+
+describe('slow source fallback', () => {
+  const ctx = { waitUntil: (p: Promise<unknown>) => void p.catch(() => {}) };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  it('answers from the saved copy when the source is slow, then refreshes it', async () => {
+    const { fromSource } = await import('../functions/_lib/cache');
+    await fromSource(ctx, 'test:slow', 'test', async () => 'v1'); // saves v1
+    const t0 = Date.now();
+    const r = await fromSource(ctx, 'test:slow', 'test', async () => { await sleep(300); return 'v2'; }, { softTimeoutMs: 50 });
+    expect(Date.now() - t0).toBeLessThan(250);
+    expect(r.data).toBe('v1');
+    expect(r.status.ok).toBe(true); // saved copy is recent: no notice
+    await sleep(350);
+    const r2 = await fromSource(ctx, 'test:slow', 'test', async () => { throw new Error('down'); });
+    expect(r2.data).toBe('v2'); // background fetch refreshed the copy
+  });
+  it('waits for the source when there is no saved copy', async () => {
+    const { fromSource } = await import('../functions/_lib/cache');
+    const r = await fromSource(ctx, 'test:none', 'test', async () => { await sleep(100); return 'x'; }, { softTimeoutMs: 20 });
+    expect(r.data).toBe('x');
+  });
+});

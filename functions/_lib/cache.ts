@@ -44,21 +44,56 @@ export interface SourceResult<T> {
   status: SourceStatus;
 }
 
-export async function fromSource<T>(ctx: Ctx, key: string, label: string, load: () => Promise<T>): Promise<SourceResult<T>> {
-  try {
-    const data = await load();
+export interface SourceOptions {
+  /** If the source is slower than this and a saved copy exists, answer with the copy now;
+   *  the slow fetch keeps running in the background and refreshes the copy. */
+  softTimeoutMs?: number;
+}
+
+/** A saved copy younger than this is shown without a "stale" notice. */
+const FRESH_ENOUGH_MS = 5 * 60 * 1000;
+
+export async function fromSource<T>(
+  ctx: Ctx,
+  key: string,
+  label: string,
+  load: () => Promise<T>,
+  opts: SourceOptions = {},
+): Promise<SourceResult<T>> {
+  const started = load().then((data) => {
     const fetchedAt = new Date().toISOString();
-    ctx.waitUntil(putCached(`lastgood:${key}`, JSON.stringify({ data, fetchedAt }), LAST_GOOD_TTL));
-    return { data, status: { label, ok: true, fetchedAt } };
+    return { data, fetchedAt, save: putCached(`lastgood:${key}`, JSON.stringify({ data, fetchedAt }), LAST_GOOD_TTL) };
+  });
+  // Saving must finish even if we answer early.
+  ctx.waitUntil(started.then((r) => r.save).catch(() => {}));
+
+  const fromSaved = async (error: string): Promise<SourceResult<T>> => {
+    const saved = await getCached(`lastgood:${key}`);
+    if (!saved) return { data: null, status: { label, ok: false, error } };
+    const { data, fetchedAt } = JSON.parse(saved) as { data: T; fetchedAt: string };
+    const fresh = Date.now() - Date.parse(fetchedAt) < FRESH_ENOUGH_MS;
+    return { data, status: fresh ? { label, ok: true, fetchedAt } : { label, ok: false, stale: true, error, fetchedAt } };
+  };
+
+  if (opts.softTimeoutMs) {
+    const SLOW = Symbol('slow');
+    const first = await Promise.race([
+      started.catch(() => SLOW),
+      new Promise<typeof SLOW>((r) => setTimeout(() => r(SLOW), opts.softTimeoutMs)),
+    ]);
+    if (first === SLOW) {
+      const saved = await getCached(`lastgood:${key}`);
+      if (saved) return fromSaved('slow');
+    }
+  }
+
+  try {
+    const r = await started;
+    return { data: r.data, status: { label, ok: true, fetchedAt: r.fetchedAt } };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     console.error(`source ${key} failed: ${error}`);
-    const saved = await getCached(`lastgood:${key}`);
-    if (saved) {
-      const { data, fetchedAt } = JSON.parse(saved) as { data: T; fetchedAt: string };
-      return { data, status: { label, ok: false, stale: true, error, fetchedAt } };
-    }
-    return { data: null, status: { label, ok: false, error } };
+    return fromSaved(error);
   }
 }
 

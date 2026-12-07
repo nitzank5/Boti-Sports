@@ -29,7 +29,7 @@ export function SourceNotice({ sources }: { sources?: SourceStatus[] }) {
       {bad.map((s) => (
         <div key={s.label}>
           {s.stale && s.fetchedAt
-            ? `${s.label}: המקור לא זמין, מוצג מידע מ-${fmtTime(s.fetchedAt)}`
+            ? `${s.label}: המקור ${s.error === 'slow' ? 'איטי' : 'לא זמין'} כרגע, מוצג מידע מ-${fmtTime(s.fetchedAt)}`
             : `${s.label}: המקור לא זמין כרגע`}
         </div>
       ))}
