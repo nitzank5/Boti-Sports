@@ -2,6 +2,7 @@
 // Use it to see which source broke. Not linked from the UI.
 import { LEAGUE_KEYS } from '../../shared/types';
 import { fetchOneLeague } from '../_lib/sources/one-league';
+import { fetchOneTeam } from '../_lib/sources/one-team';
 import { fetchOneNews } from '../_lib/sources/one-news';
 import { fetchOneTvDay } from '../_lib/sources/one-tv';
 import { fetchSport1 } from '../_lib/sources/sport1';
@@ -14,6 +15,7 @@ export const onRequestGet: PagesFunction = async () => {
     'one-tv (today)': async () => (await fetchOneTvDay(jerusalemDate())).length,
     'ynet': async () => (await fetchYnet()).length,
     'haaretz': async () => (await fetchHaaretz()).length,
+    'one-team (מכבי ת"א squad)': async () => (await fetchOneTeam(3)).squad.length,
   };
   for (const l of LEAGUE_KEYS) {
     checks[`one-league ${l} (matches)`] = async () => (await fetchOneLeague(l)).matches.length;

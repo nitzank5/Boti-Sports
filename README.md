@@ -14,6 +14,7 @@
 | מידע | מקור | קובץ parser |
 |---|---|---|
 | משחקים, תוצאות חיות ודקה, טבלאות | ONE `https://www.one.co.il/api/league/{1,5,14}` | `functions/_lib/sources/one-league.ts` |
+| סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
 | לוח שידורים | ONE `https://www.one.co.il/api/tv-schedule/DD-MM-YYYY` | `functions/_lib/sources/one-tv.ts` |
 | חדשות ONE | `https://api.one.co.il/JSON/v6/Articles/League/{1,5,14}` | `functions/_lib/sources/one-news.ts` |
 | חדשות ספורט 1 | WordPress REST של `sport1.maariv.co.il` (קטגוריות 1190/1196/1200) | `functions/_lib/sources/sport1.ts` |
@@ -39,6 +40,7 @@
 | `/api/standings?league=isr\|epl\|ucl` | טבלה | 10 דקות |
 | `/api/rounds?league=isr\|epl\|ucl[&round=מחזור 14]` | משחקי מחזור אחד ותוצאות (ברירת מחדל: המחזור הנוכחי), ורשימת המחזורים | דקה |
 | `/api/news?league=isr\|epl\|ucl\|all` | חדשות ממוזגות, החדשות ביותר קודם | 10 דקות |
+| `/api/team?id=10` | סגל, מאמן וסטטיסטיקת שחקנים בליגה לעונה הנוכחית (רק קבוצות מ-`data/teams.json`) | שעה |
 | `/api/health` | מריץ כל parser בזמן אמת ומדווח כמה פריטים חזרו (ללא cache) | — |
 
 - **סטטוס לכל מקור:** כל תשובה כוללת `sources[]`. אם מקור נכשל, מוחזר העותק התקין האחרון (נשמר עד יומיים) עם `stale: true`, והממשק מציג הודעה קטנה באותו אזור בלבד.

@@ -7,6 +7,7 @@ import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
 import { currentRound, roundOrder } from '../shared/rounds';
+import { parseOneTeam } from '../functions/_lib/sources/one-team';
 import { parseHaaretz } from '../functions/_lib/sources/haaretz';
 import { parseYnet } from '../functions/_lib/sources/ynet';
 import { findChannels, mentionsLeague } from '../functions/_lib/teams';
@@ -193,4 +194,19 @@ describe('rounds', () => {
   it('opens on the latest round with a result', () => expect(currentRound(all)).toBe('מחזור 2'));
   it('prefers a round in play', () => expect(currentRound([...all, m(5, 'מחזור 3', '2026-09-05T18:00:00Z', 'live')])).toBe('מחזור 3'));
   it('before the season: the first round', () => expect(currentRound([m(6, 'מחזור 1', '2026-08-22T17:00:00Z', 'pre')])).toBe('מחזור 1'));
+});
+
+describe('ONE team', () => {
+  it('parses squad, coach and league stats', () => {
+    const t = parseOneTeam(JSON.parse(fx('one-team.json')));
+    expect(t.name).toBe('מכבי פ"ת');
+    expect(t.coach).toBeTruthy();
+    expect(t.squad.length).toBeGreaterThan(15);
+    expect(t.squad[0].position).toBe('GK');
+    // League stats, not all competitions: לירן חזן has 5 goals overall, 3 in the league.
+    const p = t.squad.find((x) => x.id === 88217)!;
+    expect(p.goals).toBe(3);
+    expect(p.appearances).toBe(12);
+  });
+  it('fails loudly on a changed format', () => expect(() => parseOneTeam({} as never)).toThrow());
 });

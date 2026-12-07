@@ -3,6 +3,7 @@ import Today from './screens/Today';
 import Broadcasts from './screens/Broadcasts';
 import Standings from './screens/Standings';
 import News from './screens/News';
+import TeamSheet from './components/TeamSheet';
 
 const TABS = [
   { id: 'today', label: 'היום', icon: '⚽' },
@@ -39,6 +40,7 @@ export default function App() {
         {tab === 'tables' && <Standings />}
         {tab === 'news' && <News />}
       </main>
+      <TeamSheet />
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl">
           {TABS.map((t) => (

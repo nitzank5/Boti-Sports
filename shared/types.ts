@@ -126,3 +126,30 @@ export interface RoundsResponse extends ApiEnvelope {
   round: string | null; // the round in `matches`
   matches: Match[]; // by kickoff
 }
+
+export type PlayerPosition = 'GK' | 'DEF' | 'MID' | 'ATT' | 'OTHER';
+
+export interface Player {
+  id: number;
+  name: string;
+  number: number | null;
+  position: PlayerPosition;
+  age: number | null;
+  nationality: string | null;
+  image: string | null;
+  // This season, in the team's league (all competitions if ONE has no league split).
+  appearances: number;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+}
+
+export interface TeamResponse extends ApiEnvelope {
+  id: number;
+  name: string;
+  logo: string | null;
+  league: string | null; // e.g. "ליגת העל Winner"
+  coach: string | null;
+  squad: Player[]; // GK, DEF, MID, ATT, then by shirt number
+}

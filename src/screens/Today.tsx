@@ -3,6 +3,7 @@ import type { Match, TodayResponse, UpcomingResponse } from '../../shared/types'
 import { LEAGUES } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
+import { openTeam } from '../lib/teamSheet';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 import FavoritesPicker from '../components/FavoritesPicker';
@@ -134,7 +135,7 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <TeamName name={m.home.name} logo={m.home.logo} />
+        <TeamName id={m.home.id} name={m.home.name} logo={m.home.logo} />
         <div className={`tabular min-w-16 text-center text-xl font-extrabold ${isLive ? 'text-red-600' : ''}`}>
           {hasScore ? (
             // RTL: home score on the right, next to the home team.
@@ -143,7 +144,7 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
             <span className="text-base font-bold text-slate-400">{fmtTime(m.kickoff)}</span>
           )}
         </div>
-        <TeamName name={m.away.name} logo={m.away.logo} end />
+        <TeamName id={m.away.id} name={m.away.name} logo={m.away.logo} end />
       </div>
       <div className="mt-2 flex flex-wrap justify-center gap-1">
         <Channels m={m} />
@@ -189,11 +190,11 @@ function Channels({ m, compact }: { m: Match; compact?: boolean }) {
   );
 }
 
-function TeamName({ name, logo, end }: { name: string; logo: string | null; end?: boolean }) {
+function TeamName({ id, name, logo, end }: { id: number; name: string; logo: string | null; end?: boolean }) {
   return (
-    <div className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : ''}`}>
+    <button type="button" onClick={() => openTeam(id)} className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : 'text-right'}`}>
       <Logo src={logo} size={28} />
       <span className="truncate font-bold">{name}</span>
-    </div>
+    </button>
   );
 }

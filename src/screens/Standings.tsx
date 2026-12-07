@@ -3,6 +3,7 @@ import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import Rounds from './Rounds';
+import { openTeam } from '../lib/teamSheet';
 import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
 type View = 'table' | 'rounds';
@@ -59,10 +60,10 @@ function TableView({ data, error, stored, reload, favs }: {
                       {r.position}
                     </td>
                     <td className="max-w-0 py-2">
-                      <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => openTeam(r.teamId)} className="flex w-full items-center gap-2 text-right">
                         <Logo src={r.logo} size={20} />
                         <span className="truncate font-medium">{favs.has(r.teamId) && '⭐ '}{r.name}</span>
-                      </div>
+                      </button>
                     </td>
                     <td className="text-center">{r.played}</td>
                     <td className="hidden text-center sm:table-cell">{r.wins}</td>
