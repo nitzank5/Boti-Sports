@@ -4,13 +4,13 @@ import { isLeagueKey, LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { cachedResponse, fromSource, type SourceResult } from '../_lib/cache';
 import { fetchOneNews } from '../_lib/sources/one-news';
 import { fetchSport1 } from '../_lib/sources/sport1';
-import { fetchSport5 } from '../_lib/sources/sport5';
+import { fetchHaaretz } from '../_lib/sources/haaretz';
 import { fetchYnet } from '../_lib/sources/ynet';
 
 const MAX_ITEMS = 60;
 
 /** Same article = same URL, ignoring tracking params (?ref=rss, utm_*) and #hash.
- *  Other params are kept: Sport5's article id is in the query (?docID=). */
+ *  Other params are kept: some sites put the article id in the query. */
 export function dedupeKey(link: string): string {
   try {
     const u = new URL(link);
@@ -33,9 +33,9 @@ export const onRequestGet: PagesFunction = (ctx) => {
       const n = LEAGUES[l].name;
       jobs.push(fromSource(ctx, `news:one:${l}`, `ONE · ${n}`, () => fetchOneNews(l)));
       jobs.push(fromSource(ctx, `news:sport1:${l}`, `ספורט 1 · ${n}`, () => fetchSport1(l)));
-      jobs.push(fromSource(ctx, `news:sport5:${l}`, `ספורט 5 · ${n}`, () => fetchSport5(l)));
     }
     jobs.push(fromSource(ctx, 'news:ynet', 'ynet', fetchYnet));
+    jobs.push(fromSource(ctx, 'news:haaretz', 'הארץ', fetchHaaretz));
     const results = await Promise.all(jobs);
 
     const byLink = new Map<string, NewsItem>();
