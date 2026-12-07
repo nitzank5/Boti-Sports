@@ -35,7 +35,7 @@ export default function Broadcasts() {
 
       {[...days].map(([day, list]) => (
         <section key={day} className="mb-4">
-          <h2 className="sticky top-0 z-10 -mx-3 mb-1 bg-slate-100/95 px-3 py-1.5 text-sm font-bold text-slate-700 backdrop-blur">
+          <h2 className="sticky top-0 z-10 -mx-3 mb-1 bg-page/95 px-3 py-1.5 text-sm font-bold text-slate-700 backdrop-blur">
             {fmtDay(day)}
           </h2>
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
@@ -51,7 +51,7 @@ export default function Broadcasts() {
                     {b.competition && <div className="truncate text-xs text-slate-500">{b.competition}</div>}
                   </div>
                   <div className="flex w-20 shrink-0 flex-col items-center gap-0.5">
-                    <Logo src={b.channel.logo} size={20} width={56} />
+                    <span className="rounded bg-[#fff] px-1 py-0.5"><Logo src={b.channel.logo} size={18} width={52} /></span>
                     <span className="max-w-full truncate text-[11px] text-slate-500">{b.channel.name}</span>
                   </div>
                 </li>

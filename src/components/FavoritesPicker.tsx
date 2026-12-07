@@ -20,11 +20,11 @@ export default function FavoritesPicker({ onClose }: { onClose: () => void }) {
   const chosen = TEAMS.filter((t) => favs.has(t.id));
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-slate-100" role="dialog" aria-modal="true" aria-label="קבוצות מועדפות">
+    <div className="fixed inset-0 z-30 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="קבוצות מועדפות">
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-hidden px-3 pt-3">
         <header className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-extrabold">⭐ הקבוצות שלי</h2>
-          <button type="button" onClick={onClose} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white">
+          <button type="button" onClick={onClose} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-[#fff]">
             סיום
           </button>
         </header>

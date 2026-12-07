@@ -32,7 +32,8 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-2xl">
-      <main className="px-3 pb-24 pt-3">
+      <main className="pt-safe px-3 pb-24">
+        <div className="h-3" />
         {tab === 'today' && <Today />}
         {tab === 'tv' && <Broadcasts />}
         {tab === 'tables' && <Standings />}
