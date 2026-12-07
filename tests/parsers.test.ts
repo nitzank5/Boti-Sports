@@ -7,6 +7,7 @@ import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
 import { currentRound, roundOrder } from '../shared/rounds';
+import { parseOneMatchLive } from '../functions/_lib/sources/one-match';
 import { parseOneTeam } from '../functions/_lib/sources/one-team';
 import { parseHaaretz } from '../functions/_lib/sources/haaretz';
 import { parseYnet } from '../functions/_lib/sources/ynet';
@@ -209,4 +210,14 @@ describe('ONE team', () => {
     expect(p.appearances).toBe(12);
   });
   it('fails loudly on a changed format', () => expect(() => parseOneTeam({} as never)).toThrow());
+});
+
+describe('ONE match (live correction)', () => {
+  const raw = (o: object) => ({ id: 1, isLive: false, isStarted: false, minute: 0, addMinute: 0, homeTeam: { score: -1 }, awayTeam: { score: -1 }, ...o });
+  it('live with added time', () =>
+    expect(parseOneMatchLive(raw({ isLive: true, isStarted: true, minute: 45, addMinute: 2, homeTeam: { score: 2 }, awayTeam: { score: 1 } })))
+      .toEqual({ status: 'live', minute: "45+2'", homeScore: 2, awayScore: 1 }));
+  it('not started: no score', () => expect(parseOneMatchLive(raw({}))).toEqual({ status: 'pre', minute: null, homeScore: null, awayScore: null }));
+  it('finished', () => expect(parseOneMatchLive(raw({ isStarted: true, homeTeam: { score: 0 }, awayTeam: { score: 3 } })).status).toBe('post'));
+  it('fails loudly on a changed format', () => expect(() => parseOneMatchLive({} as never)).toThrow());
 });

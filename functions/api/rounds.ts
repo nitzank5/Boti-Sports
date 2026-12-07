@@ -4,7 +4,7 @@ import type { RoundsResponse } from '../../shared/types';
 import { isLeagueKey } from '../../shared/types';
 import { currentRound, roundOrder } from '../../shared/rounds';
 import { cachedResponse } from '../_lib/cache';
-import { loadLeague } from '../_lib/feeds';
+import { loadLeague, withFreshLive } from '../_lib/feeds';
 
 export const onRequestGet: PagesFunction = (ctx) => {
   const params = new URL(ctx.request.url).searchParams;
@@ -18,10 +18,12 @@ export const onRequestGet: PagesFunction = (ctx) => {
     const rounds = roundOrder(all);
     const current = currentRound(all, rounds);
     const round = asked && rounds.includes(asked) ? asked : current;
-    const matches = all
-      .filter((m) => m.round === round)
-      .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
-      .map((m) => ({ ...m, channels: [] }));
+    const matches = await withFreshLive(
+      all
+        .filter((m) => m.round === round)
+        .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
+        .map((m) => ({ ...m, channels: [] })),
+    );
     return { league, rounds, current, round, matches, updatedAt: new Date().toISOString(), sources: [res.status] };
   });
 };
