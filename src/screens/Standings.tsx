@@ -2,18 +2,33 @@ import type { LeagueKey, StandingsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
+import Rounds from './Rounds';
 import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
+
+type View = 'table' | 'rounds';
 
 export default function Standings() {
   const [league, setLeague] = useStored<LeagueKey>('table-league', 'isr', LEAGUE_KEYS);
-  const { data, error, loading, stored, reload } = useApi<StandingsResponse>(`/api/standings?league=${league}`);
+  const [view, setView] = useStored<View>('table-view', 'table', ['table', 'rounds']);
+  const { data, error, loading, stored, reload } = useApi<StandingsResponse>(view === 'table' ? `/api/standings?league=${league}` : null);
   const favs = useFavorites();
-  const empty = data && data.groups.every((g) => g.rows.length === 0);
 
   return (
     <>
-      <ScreenHeader title="טבלאות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
+      <ScreenHeader title="טבלאות" right={view === 'table' ? <UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} /> : undefined} />
       <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />
+      <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'טבלה' }, { value: 'rounds', label: 'מחזורים ותוצאות' }]} />
+      {view === 'rounds' ? <Rounds key={league} league={league} /> : <TableView data={data} error={error} stored={stored} reload={reload} favs={favs} />}
+    </>
+  );
+}
+
+function TableView({ data, error, stored, reload, favs }: {
+  data: StandingsResponse | null; error: string | null; stored: boolean; reload: () => void; favs: Set<number>;
+}) {
+  const empty = data && data.groups.every((g) => g.rows.length === 0);
+  return (
+    <>
       {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
       <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={10} />)}

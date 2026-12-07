@@ -6,11 +6,12 @@ import { parseOneLeague } from '../functions/_lib/sources/one-league';
 import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
+import { currentRound, roundOrder } from '../shared/rounds';
 import { parseHaaretz } from '../functions/_lib/sources/haaretz';
 import { parseYnet } from '../functions/_lib/sources/ynet';
 import { findChannels, mentionsLeague } from '../functions/_lib/teams';
 import { jerusalemDate, jerusalemLocalToIso } from '../functions/_lib/time';
-import type { Broadcast } from '../shared/types';
+import type { Broadcast, Match } from '../shared/types';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
 const isIso = (s: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s);
@@ -175,4 +176,21 @@ describe('news de-duplication', () => {
     expect(dedupeKey('https://www.one.co.il/Article/1.html?ref=rss')).toBe(dedupeKey('https://www.one.co.il/Article/1.html'));
     expect(dedupeKey('https://x.co.il/a?utm_source=y#top')).toBe('https://x.co.il/a');
   });
+});
+
+describe('rounds', () => {
+  const m = (id: number, round: string, kickoff: string, status: Match['status']): Match => ({
+    id, league: 'isr', round, kickoff, status, minute: null, channels: [],
+    home: { id: 1, name: 'א', logo: null, score: null }, away: { id: 2, name: 'ב', logo: null, score: null },
+  });
+  const all = [
+    m(1, 'מחזור 2', '2026-08-29T17:00:00Z', 'post'),
+    m(2, 'מחזור 1', '2026-08-22T17:00:00Z', 'post'),
+    m(3, 'מחזור 1', '2026-09-03T17:00:00Z', 'post'), // postponed game, played late
+    m(4, 'מחזור 3', '2026-09-05T17:00:00Z', 'pre'),
+  ];
+  it('orders rounds by first kickoff', () => expect(roundOrder(all)).toEqual(['מחזור 1', 'מחזור 2', 'מחזור 3']));
+  it('opens on the latest round with a result', () => expect(currentRound(all)).toBe('מחזור 2'));
+  it('prefers a round in play', () => expect(currentRound([...all, m(5, 'מחזור 3', '2026-09-05T18:00:00Z', 'live')])).toBe('מחזור 3'));
+  it('before the season: the first round', () => expect(currentRound([m(6, 'מחזור 1', '2026-08-22T17:00:00Z', 'pre')])).toBe('מחזור 1'));
 });

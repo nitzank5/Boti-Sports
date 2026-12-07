@@ -117,3 +117,12 @@ export interface NewsResponse extends ApiEnvelope {
   league: LeagueKey | 'all';
   items: NewsItem[];
 }
+
+/** One round ("מחזור") of a league, with the list of all rounds for navigation. */
+export interface RoundsResponse extends ApiEnvelope {
+  league: LeagueKey;
+  rounds: string[]; // play order
+  current: string | null; // the round to open on
+  round: string | null; // the round in `matches`
+  matches: Match[]; // by kickoff
+}
