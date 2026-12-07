@@ -1,0 +1,356 @@
+{
+ "info": {
+  "id": "1",
+  "name": "ליגת העל Winner",
+  "logo": "https://images.one.co.il/images/msites/leagues/logos150/1bc76da91fb25718affcf2c6a582def6.png",
+  "season": "2026/2027"
+ },
+ "standing": [
+  {
+   "id": 3,
+   "position": 1,
+   "name": "מכבי ת\"א",
+   "shortName": "מכבי ת\"א",
+   "logo": "https://images.one.co.il/images/msites/leagues/logos150/5c429a9362004ba00f158c39b1a3043a.png",
+   "teamUrl": "/Soccer/team/3",
+   "played": 13,
+   "wins": 10,
+   "draws": 3,
+   "losses": 0,
+   "goalsFor": 39,
+   "goalsAgainst": 12,
+   "goalDifference": "+27",
+   "points": 33,
+   "deductPoints": 0,
+   "lastSix": "WWWDWW",
+   "zoneColor": "#4CAF50",
+   "zoneName": "פלייאוף עליון"
+  },
+  {
+   "id": 5,
+   "position": 2,
+   "name": "הפועל ת\"א",
+   "shortName": "הפועל ת\"א",
+   "logo": "https://images.one.co.il/images/msites/leagues/logos150/842d7a018c2ae3ee14889e8ddc9d2cc9.png",
+   "teamUrl": "/Soccer/team/5",
+   "played": 12,
+   "wins": 9,
+   "draws": 1,
+   "losses": 2,
+   "goalsFor": 26,
+   "goalsAgainst": 9,
+   "goalDifference": "+17",
+   "points": 28,
+   "deductPoints": 0,
+   "lastSix": "WLWWWW",
+   "zoneColor": "#4CAF50",
+   "zoneName": "פלייאוף עליון"
+  },
+  {
+   "id": 22,
+   "position": 3,
+   "name": "הפועל ב\"ש",
+   "shortName": "הפועל ב\"ש",
+   "logo": "https://images.one.co.il/images/msites/leagues/logos150/6b2ac67411b8df64a687a62ebb51742f.png",
+   "teamUrl": "/Soccer/team/22",
+   "played": 13,
+   "wins": 8,
+   "draws": 2,
+   "losses": 3,
+   "goalsFor": 24,
+   "goalsAgainst": 17,
+   "goalDifference": "+7",
+   "points": 26,
+   "deductPoints": 0,
+   "lastSix": "WDLLWW",
+   "zoneColor": "#4CAF50",
+   "zoneName": "פלייאוף עליון"
+  },
+  {
+   "id": 2,
+   "position": 4,
+   "name": "בית\"ר ירושלים",
+   "shortName": "בית\"ר י-ם",
+   "logo": "https://images.one.co.il/images/msites/leagues/logos150/1ccf91e6473ef1d4d9ec51f6495820cd.png",
+   "teamUrl": "/Soccer/team/2",
+   "played": 13,
+   "wins": 6,
+   "draws": 4,
+   "losses": 3,
+   "goalsFor": 19,
+   "goalsAgainst": 16,
+   "goalDifference": "+3",
+   "points": 22,
+   "deductPoints": 0,
+   "lastSix": "LDWDDW",
+   "zoneColor": "#4CAF50",
+   "zoneName": "פלייאוף עליון"
+  }
+ ],
+ "groups": [
+  {
+   "name": "עונה סדירה",
+   "teams": [
+    {
+     "id": 3,
+     "position": 1,
+     "name": "מכבי ת\"א",
+     "shortName": "מכבי ת\"א",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/5c429a9362004ba00f158c39b1a3043a.png",
+     "teamUrl": "/Soccer/team/3",
+     "played": 13,
+     "wins": 10,
+     "draws": 3,
+     "losses": 0,
+     "goalsFor": 39,
+     "goalsAgainst": 12,
+     "goalDifference": "+27",
+     "points": 33,
+     "deductPoints": 0,
+     "lastSix": "WWWDWW",
+     "zoneColor": "#4CAF50",
+     "zoneName": "פלייאוף עליון"
+    },
+    {
+     "id": 5,
+     "position": 2,
+     "name": "הפועל ת\"א",
+     "shortName": "הפועל ת\"א",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/842d7a018c2ae3ee14889e8ddc9d2cc9.png",
+     "teamUrl": "/Soccer/team/5",
+     "played": 12,
+     "wins": 9,
+     "draws": 1,
+     "losses": 2,
+     "goalsFor": 26,
+     "goalsAgainst": 9,
+     "goalDifference": "+17",
+     "points": 28,
+     "deductPoints": 0,
+     "lastSix": "WLWWWW",
+     "zoneColor": "#4CAF50",
+     "zoneName": "פלייאוף עליון"
+    },
+    {
+     "id": 22,
+     "position": 3,
+     "name": "הפועל ב\"ש",
+     "shortName": "הפועל ב\"ש",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/6b2ac67411b8df64a687a62ebb51742f.png",
+     "teamUrl": "/Soccer/team/22",
+     "played": 13,
+     "wins": 8,
+     "draws": 2,
+     "losses": 3,
+     "goalsFor": 24,
+     "goalsAgainst": 17,
+     "goalDifference": "+7",
+     "points": 26,
+     "deductPoints": 0,
+     "lastSix": "WDLLWW",
+     "zoneColor": "#4CAF50",
+     "zoneName": "פלייאוף עליון"
+    },
+    {
+     "id": 2,
+     "position": 4,
+     "name": "בית\"ר ירושלים",
+     "shortName": "בית\"ר י-ם",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/1ccf91e6473ef1d4d9ec51f6495820cd.png",
+     "teamUrl": "/Soccer/team/2",
+     "played": 13,
+     "wins": 6,
+     "draws": 4,
+     "losses": 3,
+     "goalsFor": 19,
+     "goalsAgainst": 16,
+     "goalDifference": "+3",
+     "points": 22,
+     "deductPoints": 0,
+     "lastSix": "LDWDDW",
+     "zoneColor": "#4CAF50",
+     "zoneName": "פלייאוף עליון"
+    }
+   ]
+  }
+ ],
+ "zones": [
+  {
+   "name": "פלייאוף עליון",
+   "color": "#4CAF50"
+  },
+  {
+   "name": "פלייאוף תחתון",
+   "color": "#FF9800"
+  }
+ ],
+ "standingProvider": "opta",
+ "sportType": 0,
+ "matches": {
+  "מחזור 13": [
+   {
+    "id": 481384,
+    "round": "מחזור 13",
+    "date": "2026-12-05T15:00:00",
+    "time": "15:00",
+    "homeTeam": {
+     "id": 3,
+     "name": "מכבי ת\"א",
+     "shortName": "מכבי ת\"א",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/5c429a9362004ba00f158c39b1a3043a.png",
+     "score": 2
+    },
+    "awayTeam": {
+     "id": 3641,
+     "name": "עירוני טבריה",
+     "shortName": "טבריה",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/b2bf5d207fc934a16ecf87e2d18f56b6.png",
+     "score": 0
+    },
+    "score": "2 - 0",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": true,
+    "minute": 0,
+    "addMinute": 0
+   },
+   {
+    "id": 481385,
+    "round": "מחזור 13",
+    "date": "2026-12-05T17:30:00",
+    "time": "17:30",
+    "homeTeam": {
+     "id": 6,
+     "name": "הפועל פ\"ת",
+     "shortName": "הפועל פ\"ת",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/699f2c56339915fabb1b3f71fac887ed.png",
+     "score": 0
+    },
+    "awayTeam": {
+     "id": 3112,
+     "name": "עירוני ק\"ש",
+     "shortName": "עירוני ק\"ש",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/6cb525f15aa027ef97e98907e0894f4e.png",
+     "score": 0
+    },
+    "score": "0 - 0",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": true,
+    "minute": 0,
+    "addMinute": 0
+   },
+   {
+    "id": 481383,
+    "round": "מחזור 13",
+    "date": "2026-12-05T18:00:00",
+    "time": "18:00",
+    "homeTeam": {
+     "id": 20,
+     "name": "הפועל ר\"ג",
+     "shortName": "הפועל ר\"ג",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/f51c422e5918ed4307fcf5e05c509088.png",
+     "score": 0
+    },
+    "awayTeam": {
+     "id": 3133,
+     "name": "הפועל ירושלים",
+     "shortName": "הפועל י-ם",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/ee0d44686dc69645219db2f9607c15a9.png",
+     "score": 0
+    },
+    "score": "0 - 0",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": true,
+    "minute": 0,
+    "addMinute": 0
+   }
+  ],
+  "מחזור 14": [
+   {
+    "id": 481387,
+    "round": "מחזור 14",
+    "date": "2026-12-11T14:00:00",
+    "time": "14:00",
+    "homeTeam": {
+     "id": 6,
+     "name": "הפועל פ\"ת",
+     "shortName": "הפועל פ\"ת",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/699f2c56339915fabb1b3f71fac887ed.png",
+     "score": -1
+    },
+    "awayTeam": {
+     "id": 3641,
+     "name": "עירוני טבריה",
+     "shortName": "טבריה",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/b2bf5d207fc934a16ecf87e2d18f56b6.png",
+     "score": -1
+    },
+    "score": "-1 - -1",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": false,
+    "minute": 0,
+    "addMinute": 0
+   },
+   {
+    "id": 481392,
+    "round": "מחזור 14",
+    "date": "2026-12-12T15:00:00",
+    "time": "15:00",
+    "homeTeam": {
+     "id": 17,
+     "name": "בני סכנין",
+     "shortName": "בני סכנין",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/99de806e3a05d70f135319c9840e2b81.png",
+     "score": -1
+    },
+    "awayTeam": {
+     "id": 8,
+     "name": "מכבי נתניה",
+     "shortName": "מכבי נתניה",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/14f6f845ed072f3a9a97711c490bd3d8.png",
+     "score": -1
+    },
+    "score": "-1 - -1",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": false,
+    "minute": 0,
+    "addMinute": 0
+   },
+   {
+    "id": 481389,
+    "round": "מחזור 14",
+    "date": "2026-12-12T17:30:00",
+    "time": "17:30",
+    "homeTeam": {
+     "id": 20,
+     "name": "הפועל ר\"ג",
+     "shortName": "הפועל ר\"ג",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/f51c422e5918ed4307fcf5e05c509088.png",
+     "score": -1
+    },
+    "awayTeam": {
+     "id": 4,
+     "name": "מכבי חיפה",
+     "shortName": "מכבי חיפה",
+     "logo": "https://images.one.co.il/images/msites/leagues/logos150/8d9a866748d98bda524cf074fffd37e1.png",
+     "score": -1
+    },
+    "score": "-1 - -1",
+    "penaltyScore": null,
+    "isLive": false,
+    "isStarted": false,
+    "minute": 0,
+    "addMinute": 0
+   }
+  ]
+ },
+ "currentRound": "מחזור 13",
+ "brackets": null,
+ "theSportsStanding": null,
+ "lastUpdate": "2026-12-07T08:45:16.304Z",
+ "isCup": false
+}

@@ -1,0 +1,119 @@
+// Parser tests run against saved real responses in tests/fixtures.
+// When a site changes: save a fresh response over the fixture, run `npm test`, fix the parser.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseOneLeague } from '../functions/_lib/sources/one-league';
+import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
+import { parseOneNews } from '../functions/_lib/sources/one-news';
+import { parseSport1 } from '../functions/_lib/sources/sport1';
+import { parseWalla, wallaDate } from '../functions/_lib/sources/walla';
+import { parseYnet } from '../functions/_lib/sources/ynet';
+import { findChannels, mentionsLeague } from '../functions/_lib/teams';
+import { jerusalemDate, jerusalemLocalToIso } from '../functions/_lib/time';
+import type { Broadcast } from '../shared/types';
+
+const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+const isIso = (s: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s);
+
+describe('time', () => {
+  it('converts Jerusalem winter and summer time', () => {
+    expect(jerusalemLocalToIso('2026-12-07T20:00:00')).toBe('2026-12-07T18:00:00.000Z');
+    expect(jerusalemLocalToIso('2026-07-01T20:00:00')).toBe('2026-07-01T17:00:00.000Z');
+  });
+  it('gives the Jerusalem date', () => {
+    expect(jerusalemDate(new Date('2026-12-07T22:30:00Z'))).toBe('2026-12-08');
+  });
+});
+
+describe('ONE league', () => {
+  const league = parseOneLeague(JSON.parse(fx('one-league.json')), 'isr');
+  it('parses fixtures', () => {
+    expect(league.matches.length).toBe(6);
+    const done = league.matches.filter((m) => m.status === 'post');
+    const todo = league.matches.filter((m) => m.status === 'pre');
+    expect(done.length).toBe(3);
+    expect(todo.every((m) => m.home.score === null && m.away.score === null)).toBe(true);
+    expect(league.matches.every((m) => isIso(m.kickoff) && m.home.name && m.away.name)).toBe(true);
+  });
+  it('parses standings', () => {
+    expect(league.groups[0].rows.length).toBe(4);
+    expect(typeof league.groups[0].rows[0].goalDifference).toBe('number');
+  });
+  it('formats live minute', () => {
+    const raw = JSON.parse(fx('one-league.json'));
+    const m = Object.values<any[]>(raw.matches)[1][0];
+    Object.assign(m, { isLive: true, isStarted: true, minute: 90, addMinute: 3 });
+    m.homeTeam.score = 1; m.awayTeam.score = 0;
+    const live = parseOneLeague(raw, 'isr').matches.find((x) => x.id === m.id)!;
+    expect(live.status).toBe('live');
+    expect(live.minute).toBe("90+3'");
+  });
+  it('rejects an unexpected shape', () => {
+    expect(() => parseOneLeague({} as any, 'isr')).toThrow();
+  });
+});
+
+describe('ONE TV', () => {
+  const items = parseOneTv(JSON.parse(fx('one-tv.json')));
+  it('parses items', () => {
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((b) => isIso(b.start) && b.channel.name)).toBe(true);
+  });
+  it('classifies football', () => {
+    expect(isFootball('ליגת האלופות: ברצלונה - מנצ\'סטר סיטי')).toBe(true);
+    expect(isFootball('ליגת העל Winner: בני סכנין - הפועל ת"א')).toBe(true);
+    expect(isFootball('ליגת ווינר סל: הפועל אילת - הפועל ת"א')).toBe(false);
+    expect(isFootball('ליגת האלופות של פיב"א: סלביה פראג - בילבאו באסקט')).toBe(false);
+    expect(isFootball('יורוליג: הפועל ת"א - ליון וילרבאן')).toBe(false);
+    expect(isFootball('ישיר! שיחת היום')).toBe(false);
+  });
+});
+
+describe('news parsers', () => {
+  const check = (items: { title: string; link: string; publishedAt: string }[]) => {
+    expect(items.length).toBeGreaterThan(0);
+    for (const i of items) {
+      expect(i.title.length).toBeGreaterThan(3);
+      expect(i.link).toMatch(/^https:\/\//);
+      expect(isIso(i.publishedAt)).toBe(true);
+    }
+  };
+  it('ONE', () => check(parseOneNews(JSON.parse(fx('one-news.json')), 'isr')));
+  it('Sport1', () => check(parseSport1(JSON.parse(fx('sport1.json')), 'isr')));
+  it('Walla', () => check(parseWalla(fx('walla.xml'), 'isr')));
+  it('ynet (only classified football items)', () => {
+    const items = parseYnet(fx('ynet.xml'));
+    check(items);
+    expect(items.every((i) => i.leagues.length > 0 && i.link.includes('soccer'))).toBe(true);
+  });
+  it('Walla "GMT" is really Israel time', () => {
+    expect(wallaDate('Mon, 07 Dec 2026 09:23:00 GMT')).toBe('2026-12-07T07:23:00.000Z');
+  });
+});
+
+describe('matching', () => {
+  const b = (event: string, start: string, competition = 'ליגת העל Winner'): Broadcast => ({
+    id: Math.random(), title: `${competition}: ${event}`, competition, event, start,
+    day: start.slice(0, 10), channel: { name: 'ספורט 1', logo: null }, football: true,
+  });
+  const match = {
+    league: 'isr' as const,
+    kickoff: '2026-12-07T18:00:00.000Z',
+    home: { id: 17, name: 'בני סכנין', logo: null, score: null },
+    away: { id: 5, name: 'הפועל ת"א', logo: null, score: null },
+  };
+  it('matches by names and time window', () => {
+    expect(findChannels(match, [b('בני סכנין - הפועל ת"א', '2026-12-07T18:10:00.000Z')])).toHaveLength(1);
+    expect(findChannels(match, [b('בני סכנין - הפועל תל אביב', '2026-12-07T18:00:00.000Z')])).toHaveLength(1);
+  });
+  it('rejects outside ±15 minutes or other teams', () => {
+    expect(findChannels(match, [b('בני סכנין - הפועל ת"א', '2026-12-07T18:30:00.000Z')])).toHaveLength(0);
+    expect(findChannels(match, [b('מכבי חיפה - בית"ר ירושלים', '2026-12-07T18:00:00.000Z')])).toHaveLength(0);
+  });
+  it('classifies text by league', () => {
+    expect(mentionsLeague('הניצחון של מכבי תל אביב בטדי', 'isr')).toBe(true);
+    expect(mentionsLeague('ארסנל ניצחה את צ\'לסי', 'epl')).toBe(true);
+    expect(mentionsLeague('ערב גדול בליגת האלופות', 'ucl')).toBe(true);
+    expect(mentionsLeague('ריאל מדריד ניצחה בלה ליגה', 'epl')).toBe(false);
+  });
+});
