@@ -19,7 +19,7 @@ export default function Broadcasts() {
 
   return (
     <>
-      <ScreenHeader title="שידורים" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} onRefresh={reload} />} />
+      <ScreenHeader title="שידורים" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
       <label className="mb-3 flex cursor-pointer items-center justify-between rounded-xl bg-white px-3 py-2.5 shadow-sm">
         <span className="text-sm font-medium">כדורגל בלבד</span>
         <input

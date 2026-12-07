@@ -7,14 +7,37 @@ export interface ApiState<T> {
   reload: () => void;
 }
 
-/** Fetch JSON from our API. Keeps the last good data if a refresh fails. */
-export function useApi<T>(url: string, refreshMs: number | null = null): ApiState<T> {
-  const [data, setData] = useState<T | null>(null);
+// Last good response per URL, kept in the browser so the app opens instantly
+// with the previous data while fresh data loads.
+const STORE_PREFIX = 'api:';
+function readStored<T>(url: string): T | null {
+  try {
+    const v = localStorage.getItem(STORE_PREFIX + url);
+    return v ? (JSON.parse(v) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function writeStored(url: string, data: unknown) {
+  try {
+    localStorage.setItem(STORE_PREFIX + url, JSON.stringify(data));
+  } catch {
+    /* quota or private mode: ignore */
+  }
+}
+
+/**
+ * Fetch JSON from our API. Shows the stored copy immediately, then the fresh one.
+ * Keeps the last good data if a refresh fails. Pass url=null to skip loading.
+ */
+export function useApi<T>(url: string | null, refreshMs: number | null = null): ApiState<T> {
+  const [data, setData] = useState<T | null>(() => (url ? readStored<T>(url) : null));
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!url);
   const seq = useRef(0);
 
   const load = useCallback(async () => {
+    if (!url) return;
     const id = ++seq.current;
     setLoading(true);
     try {
@@ -24,6 +47,7 @@ export function useApi<T>(url: string, refreshMs: number | null = null): ApiStat
       if (id === seq.current) {
         setData(json);
         setError(null);
+        writeStored(url, json);
       }
     } catch (e) {
       if (id === seq.current) setError(e instanceof Error ? e.message : 'שגיאה');
@@ -33,17 +57,26 @@ export function useApi<T>(url: string, refreshMs: number | null = null): ApiStat
   }, [url]);
 
   useEffect(() => {
-    setData(null);
+    setData(url ? readStored<T>(url) : null);
+    setError(null);
     void load();
-  }, [load]);
+  }, [load, url]);
 
   useEffect(() => {
-    if (!refreshMs) return;
+    if (!refreshMs || !url) return;
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') void load();
     }, refreshMs);
     return () => clearInterval(t);
-  }, [load, refreshMs]);
+  }, [load, refreshMs, url]);
+
+  // Coming back to the app (e.g. reopening the installed app): refresh.
+  useEffect(() => {
+    if (!url) return;
+    const onVisible = () => document.visibilityState === 'visible' && void load();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [load, url]);
 
   return { data, error, loading, reload: load };
 }

@@ -22,7 +22,7 @@ export default function News() {
 
   return (
     <>
-      <ScreenHeader title="חדשות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} onRefresh={reload} />} />
+      <ScreenHeader title="חדשות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
       <Segmented
         value={league}
         onChange={setLeague}

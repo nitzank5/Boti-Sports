@@ -3,8 +3,25 @@ import type { SourceStatus } from '../../shared/types';
 import { fmtAgo, fmtTime } from '../lib/format';
 import { useNow } from '../lib/api';
 
-export function UpdatedAgo({ iso, loading, onRefresh }: { iso?: string; loading?: boolean; onRefresh?: () => void }) {
+export function UpdatedAgo({
+  iso,
+  loading,
+  error,
+  onRefresh,
+}: {
+  iso?: string;
+  loading?: boolean;
+  error?: string | null;
+  onRefresh?: () => void;
+}) {
   const now = useNow();
+  if (error && iso) {
+    return (
+      <button type="button" onClick={onRefresh} className="text-xs font-medium text-amber-700" aria-label="רענון">
+        ↻ אין חיבור · מידע {fmtAgo(iso, now)}
+      </button>
+    );
+  }
   return (
     <button
       type="button"

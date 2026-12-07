@@ -18,7 +18,8 @@ export default function Today() {
   const [picker, setPicker] = useState(false);
   const [refreshMs, setRefreshMs] = useState<number | null>(null);
   const { data: d, error, loading, reload } = useApi<TodayResponse>('/api/today', refreshMs);
-  const up = useApi<UpcomingResponse>('/api/upcoming');
+  // Only needed for "next match of my teams".
+  const up = useApi<UpcomingResponse>(favs.size > 0 ? '/api/upcoming' : null);
   useEffect(() => setRefreshMs(needsRefresh(d?.matches) ? 60000 : null), [d]);
 
   const isFav = (m: Match) => favs.has(m.home.id) || favs.has(m.away.id);
@@ -49,7 +50,7 @@ export default function Today() {
         title="היום"
         right={
           <div className="flex items-center gap-3">
-            <UpdatedAgo iso={d?.updatedAt} loading={loading} onRefresh={() => { reload(); up.reload(); }} />
+            <UpdatedAgo iso={d?.updatedAt} loading={loading} error={error} onRefresh={() => { reload(); up.reload(); }} />
             <button
               type="button"
               onClick={() => setPicker(true)}
@@ -100,7 +101,7 @@ export default function Today() {
         </button>
       )}
 
-      {up.data && nextFav.length > 0 && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
+      {favs.size > 0 && up.data && nextFav.length > 0 && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
       {nextFav.length > 0 && (
         <section className="mb-5">
           <h2 className="mb-2 text-lg font-extrabold">⭐ המשחק הבא של הקבוצות שלי</h2>

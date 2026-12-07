@@ -12,7 +12,7 @@ export default function Standings() {
 
   return (
     <>
-      <ScreenHeader title="טבלאות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} onRefresh={reload} />} />
+      <ScreenHeader title="טבלאות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
       <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />
       <SourceNotice sources={data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={10} />)}
