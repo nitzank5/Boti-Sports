@@ -7,7 +7,7 @@ export async function fetchText(
   opts: { timeoutMs?: number; headers?: Record<string, string> } = {},
 ): Promise<string> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 8000);
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 6000);
   try {
     const res = await fetch(url, {
       headers: {
