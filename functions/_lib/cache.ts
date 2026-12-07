@@ -44,10 +44,12 @@ export interface SourceResult<T> {
   status: SourceStatus;
 }
 
-export interface SourceOptions {
+export interface SourceOptions<T = unknown> {
   /** If the source is slower than this and a saved copy exists, answer with the copy now;
    *  the slow fetch keeps running in the background and refreshes the copy. */
   softTimeoutMs?: number;
+  /** How old a saved copy may be before a "stale" notice is shown. Default 5 min. */
+  freshEnoughMs?: (data: T) => number;
 }
 
 /** A saved copy younger than this is shown without a "stale" notice. */
@@ -58,7 +60,7 @@ export async function fromSource<T>(
   key: string,
   label: string,
   load: () => Promise<T>,
-  opts: SourceOptions = {},
+  opts: SourceOptions<T> = {},
 ): Promise<SourceResult<T>> {
   const started = load().then((data) => {
     const fetchedAt = new Date().toISOString();
@@ -71,7 +73,8 @@ export async function fromSource<T>(
     const saved = await getCached(`lastgood:${key}`);
     if (!saved) return { data: null, status: { label, ok: false, error } };
     const { data, fetchedAt } = JSON.parse(saved) as { data: T; fetchedAt: string };
-    const fresh = Date.now() - Date.parse(fetchedAt) < FRESH_ENOUGH_MS;
+    const limit = opts.freshEnoughMs ? opts.freshEnoughMs(data) : FRESH_ENOUGH_MS;
+    const fresh = Date.now() - Date.parse(fetchedAt) < limit;
     return { data, status: fresh ? { label, ok: true, fetchedAt } : { label, ok: false, stale: true, error, fetchedAt } };
   };
 
@@ -112,8 +115,11 @@ export async function cachedResponse(
   const hit = url.searchParams.has('nocache') ? null : await getCached(key);
   if (hit) return new Response(hit, { headers: { ...headers, 'X-Cache': 'HIT' } });
   try {
-    const body = JSON.stringify(await build());
-    ctx.waitUntil(putCached(key, body, ttl));
+    const result = await build();
+    const body = JSON.stringify(result);
+    // A degraded answer (a source failed or is stale) is cached briefly, so it clears up fast.
+    const degraded = (result as { sources?: SourceStatus[] })?.sources?.some((s) => !s.ok);
+    ctx.waitUntil(putCached(key, body, degraded ? Math.min(ttl, 30) : ttl));
     return new Response(body, { headers: { ...headers, 'X-Cache': 'MISS' } });
   } catch (e) {
     // Should not happen (sources fail softly), but never crash the endpoint.

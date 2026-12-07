@@ -17,7 +17,7 @@ export default function Today() {
   const favs = useFavorites();
   const [picker, setPicker] = useState(false);
   const [refreshMs, setRefreshMs] = useState<number | null>(null);
-  const { data: d, error, loading, reload } = useApi<TodayResponse>('/api/today', refreshMs);
+  const { data: d, error, loading, stored, reload } = useApi<TodayResponse>('/api/today', refreshMs);
   // Only needed for "next match of my teams".
   const up = useApi<UpcomingResponse>(favs.size > 0 ? '/api/upcoming' : null);
   useEffect(() => setRefreshMs(needsRefresh(d?.matches) ? 60000 : null), [d]);
@@ -61,7 +61,8 @@ export default function Today() {
           </div>
         }
       />
-      <SourceNotice sources={d?.sources} />
+      {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
+      <SourceNotice sources={stored ? undefined : d?.sources} />
       {!d && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={3} />)}
       {d && visible.length === 0 && (
         <div className="mb-4 rounded-xl bg-white px-3 py-3 text-center text-sm text-slate-500 shadow-sm">
@@ -101,7 +102,7 @@ export default function Today() {
         </button>
       )}
 
-      {favs.size > 0 && up.data && nextFav.length > 0 && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
+      {favs.size > 0 && up.data && !up.stored && nextFav.length > 0 && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
       {nextFav.length > 0 && (
         <section className="mb-5">
           <h2 className="mb-2 text-lg font-extrabold">⭐ המשחק הבא של הקבוצות שלי</h2>

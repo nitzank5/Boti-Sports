@@ -4,6 +4,8 @@ export interface ApiState<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
+  /** true while showing the copy stored in the browser (before fresh data arrives). */
+  stored: boolean;
   reload: () => void;
 }
 
@@ -34,6 +36,7 @@ export function useApi<T>(url: string | null, refreshMs: number | null = null): 
   const [data, setData] = useState<T | null>(() => (url ? readStored<T>(url) : null));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!url);
+  const [stored, setStored] = useState(() => !!url && readStored(url) !== null);
   const seq = useRef(0);
 
   const load = useCallback(async () => {
@@ -46,6 +49,7 @@ export function useApi<T>(url: string | null, refreshMs: number | null = null): 
       const json = (await res.json()) as T;
       if (id === seq.current) {
         setData(json);
+        setStored(false);
         setError(null);
         writeStored(url, json);
       }
@@ -57,7 +61,9 @@ export function useApi<T>(url: string | null, refreshMs: number | null = null): 
   }, [url]);
 
   useEffect(() => {
-    setData(url ? readStored<T>(url) : null);
+    const saved = url ? readStored<T>(url) : null;
+    setData(saved);
+    setStored(saved !== null);
     setError(null);
     void load();
   }, [load, url]);
@@ -78,7 +84,7 @@ export function useApi<T>(url: string | null, refreshMs: number | null = null): 
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [load, url]);
 
-  return { data, error, loading, reload: load };
+  return { data, error, loading, stored, reload: load };
 }
 
 /** Re-render every `ms` (for "updated X min ago"). */

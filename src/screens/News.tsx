@@ -12,7 +12,7 @@ const FILTERS: Filter[] = ['all', ...LEAGUE_KEYS];
 
 export default function News() {
   const [league, setLeague] = useStored<Filter>('news-league', 'all', FILTERS);
-  const { data, error, loading, reload } = useApi<NewsResponse>(`/api/news?league=${league}`);
+  const { data, error, loading, stored, reload } = useApi<NewsResponse>(`/api/news?league=${league}`);
   const now = useNow(60000);
   const favs = useFavorites();
   const [mine, setMine] = useStored('news-mine', 'off', ['on', 'off'] as const);
@@ -39,7 +39,8 @@ export default function News() {
           />
         </label>
       )}
-      <SourceNotice sources={data?.sources} />
+      {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
+      <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={6} />)}
       {data && items.length === 0 && <Empty>{onlyMine ? 'אין כרגע כתבות על הקבוצות שלך' : 'אין כתבות כרגע'}</Empty>}
 

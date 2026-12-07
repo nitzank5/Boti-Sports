@@ -6,7 +6,7 @@ import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice
 
 export default function Standings() {
   const [league, setLeague] = useStored<LeagueKey>('table-league', 'isr', LEAGUE_KEYS);
-  const { data, error, loading, reload } = useApi<StandingsResponse>(`/api/standings?league=${league}`);
+  const { data, error, loading, stored, reload } = useApi<StandingsResponse>(`/api/standings?league=${league}`);
   const favs = useFavorites();
   const empty = data && data.groups.every((g) => g.rows.length === 0);
 
@@ -14,7 +14,8 @@ export default function Standings() {
     <>
       <ScreenHeader title="טבלאות" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
       <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />
-      <SourceNotice sources={data?.sources} />
+      {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
+      <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={10} />)}
       {empty && <Empty>הטבלה לא זמינה כרגע</Empty>}
 

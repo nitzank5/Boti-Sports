@@ -21,8 +21,11 @@ function sharedLeagueFetch(league: LeagueKey): Promise<OneLeague> {
 
 export function loadLeague(ctx: Ctx, league: LeagueKey): Promise<SourceResult<OneLeague>> {
   // Answer from the saved copy after 3s if ONE is slow; the fetch finishes in the background.
+  // Fixtures and tables barely change, so a copy up to 30 min old needs no notice;
+  // during a live match scores matter, so warn after 3 min.
   return fromSource(ctx, `one-league:${league}`, `ONE · ${LEAGUES[league].name}`, () => sharedLeagueFetch(league), {
     softTimeoutMs: 3000,
+    freshEnoughMs: (d) => (d.matches.some((m) => m.status === 'live') ? 3 * 60_000 : 30 * 60_000),
   });
 }
 

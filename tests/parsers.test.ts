@@ -149,3 +149,17 @@ describe('slow source fallback', () => {
     expect(r.data).toBe('x');
   });
 });
+
+describe('stale notice threshold', () => {
+  const ctx = { waitUntil: (p: Promise<unknown>) => void p.catch(() => {}) };
+  it('shows a notice only when the saved copy is older than allowed', async () => {
+    const { fromSource } = await import('../functions/_lib/cache');
+    await fromSource(ctx, 'test:fresh', 'test', async () => ({ live: false }));
+    const down = async (): Promise<{ live: boolean }> => { throw new Error('down'); };
+    const lenient = await fromSource(ctx, 'test:fresh', 'test', down, { freshEnoughMs: () => 60_000 });
+    expect(lenient.status.ok).toBe(true);
+    const strict = await fromSource(ctx, 'test:fresh', 'test', down, { freshEnoughMs: () => 0 });
+    expect(strict.status.ok).toBe(false);
+    expect(strict.status.stale).toBe(true);
+  });
+});

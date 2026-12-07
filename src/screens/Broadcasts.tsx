@@ -6,7 +6,7 @@ import { Empty, LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAg
 const FILTERS = ['football', 'all'] as const;
 
 export default function Broadcasts() {
-  const { data, error, loading, reload } = useApi<BroadcastsResponse>('/api/broadcasts');
+  const { data, error, loading, stored, reload } = useApi<BroadcastsResponse>('/api/broadcasts');
   const [filter, setFilter] = useStored('tv-filter', 'football', FILTERS);
   const now = Date.now();
 
@@ -29,7 +29,8 @@ export default function Broadcasts() {
           onChange={(e) => setFilter(e.target.checked ? 'football' : 'all')}
         />
       </label>
-      <SourceNotice sources={data?.sources} />
+      {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
+      <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={8} />)}
       {data && items.length === 0 && <Empty>אין שידורים קרובים</Empty>}
 
