@@ -1,0 +1,112 @@
+// Types shared by the Pages Functions (API) and the React frontend.
+
+export type LeagueKey = 'isr' | 'epl' | 'ucl';
+
+export const LEAGUES: Record<LeagueKey, { name: string }> = {
+  isr: { name: 'ליגת העל' },
+  epl: { name: 'פרמייר ליג' },
+  ucl: { name: 'ליגת האלופות' },
+};
+export const LEAGUE_KEYS: LeagueKey[] = ['isr', 'epl', 'ucl'];
+
+export function isLeagueKey(v: unknown): v is LeagueKey {
+  return v === 'isr' || v === 'epl' || v === 'ucl';
+}
+
+/** Per-source health. `stale` = live fetch failed, an older copy is shown. */
+export interface SourceStatus {
+  label: string;
+  ok: boolean;
+  stale?: boolean;
+  error?: string;
+  fetchedAt?: string;
+}
+
+export interface ApiEnvelope {
+  updatedAt: string;
+  sources: SourceStatus[];
+}
+
+export interface MatchTeam {
+  id: number;
+  name: string;
+  logo: string | null;
+  score: number | null;
+}
+
+export interface Channel {
+  name: string;
+  logo: string | null;
+}
+
+export interface Match {
+  id: number;
+  league: LeagueKey;
+  round: string;
+  kickoff: string; // ISO, UTC
+  status: 'pre' | 'live' | 'post';
+  minute: string | null; // e.g. "67'" or "90+3'"
+  home: MatchTeam;
+  away: MatchTeam;
+  channels: Channel[]; // empty = "ערוץ לא ידוע"
+}
+
+export interface TodayResponse extends ApiEnvelope {
+  date: string; // YYYY-MM-DD, Asia/Jerusalem
+  matches: Match[];
+}
+
+export interface Broadcast {
+  id: number;
+  title: string; // full ONE title
+  competition: string; // text before ':'
+  event: string; // text after ':'
+  start: string; // ISO, UTC
+  day: string; // YYYY-MM-DD, Asia/Jerusalem
+  channel: Channel;
+  football: boolean;
+}
+
+export interface BroadcastsResponse extends ApiEnvelope {
+  items: Broadcast[];
+}
+
+export interface StandingRow {
+  position: number;
+  teamId: number;
+  name: string;
+  logo: string | null;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  points: number;
+  zoneColor: string | null;
+  zoneName: string | null;
+}
+
+export interface StandingsResponse extends ApiEnvelope {
+  league: LeagueKey;
+  season: string | null;
+  groups: { name: string; rows: StandingRow[] }[];
+  zones: { name: string; color: string }[];
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  link: string;
+  source: string; // display name, e.g. "ONE"
+  leagues: LeagueKey[];
+  publishedAt: string; // ISO, UTC
+  image: string | null;
+}
+
+export interface NewsResponse extends ApiEnvelope {
+  league: LeagueKey | 'all';
+  items: NewsItem[];
+}

@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Builds data/teams.json (Hebrew only) from ONE:
+//   1. Teams (ONE id, name, short name) from https://www.one.co.il/api/league/{1,5,14}
+//   2. Aliases learned from the ONE TV schedule: a past broadcast at the same kickoff time
+//      as a fixture, where one side already matches, teaches the other side's spelling
+//      (e.g. "הפועל ב\"ש" for "הפועל באר שבע").
+// Manual aliases already in data/teams.json are kept. Safe to re-run any time.
+//
+// Usage: npm run teams            (default: last 45 days of TV schedule)
+//        DAYS_BACK=90 npm run teams
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+
+const OUT = new URL('../data/teams.json', import.meta.url);
+const LEAGUES = { isr: 1, epl: 5, ucl: 14 };
+const COMPETITION = { isr: /^ליגת העל(?: Winner| ווינר)?$/, epl: /^ליגה אנגלית$|^פרמייר ליג$/, ucl: /^ליגת האלופות$/ };
+const DAYS_BACK = Number(process.env.DAYS_BACK ?? 45);
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Must stay identical to norm() in functions/_lib/teams.ts
+const norm = (s) => s.replace(/[״”“"׳'`’‘]/g, '').replace(/[.\-–—_()]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+async function get(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'he-IL,he;q=0.9' } });
+  if (!r.ok) throw new Error(`${url} -> HTTP ${r.status}`);
+  return r.json();
+}
+
+const existing = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).teams : [];
+const prevAliases = new Map(existing.map((t) => [t.id, t.aliases ?? []]));
+
+/** @type {Map<number, {id:number,name:string,leagues:string[],aliases:Set<string>}>} */
+const teams = new Map();
+const fixtures = []; // { league, t: epoch of naive local time, home, away }
+
+for (const [league, id] of Object.entries(LEAGUES)) {
+  const d = await get(`https://www.one.co.il/api/league/${id}`);
+  const add = (raw) => {
+    if (!raw?.id) return;
+    let t = teams.get(raw.id);
+    if (!t) {
+      t = { id: raw.id, name: clean(raw.name), leagues: [], aliases: new Set(prevAliases.get(raw.id) ?? []) };
+      teams.set(raw.id, t);
+    }
+    if (!t.leagues.includes(league)) t.leagues.push(league);
+    const short = clean(raw.shortName);
+    if (short && short !== t.name) t.aliases.add(short);
+  };
+  for (const r of d.standing ?? []) add(r);
+  for (const list of Object.values(d.matches ?? {})) {
+    for (const m of list) {
+      add(m.homeTeam);
+      add(m.awayTeam);
+      fixtures.push({ league, t: Date.parse(m.date + 'Z'), home: m.homeTeam.id, away: m.awayTeam.id });
+    }
+  }
+  console.log(`league ${league}: ${teams.size} teams so far, ${fixtures.length} fixtures`);
+  await sleep(500);
+}
+
+// Fetch TV schedule days.
+const broadcasts = [];
+const today = new Date();
+for (let i = -DAYS_BACK; i <= 5; i++) {
+  const d = new Date(today.getTime() + i * 86400000);
+  const dmy = `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`;
+  try {
+    for (const b of await get(`https://www.one.co.il/api/tv-schedule/${dmy}`)) {
+      const i2 = b.name.indexOf(':');
+      if (i2 < 0) continue;
+      const [a, c] = b.name.slice(i2 + 1).split(/\s+-\s+/).map(clean);
+      if (a && c) broadcasts.push({ competition: b.name.slice(0, i2).trim(), t: Date.parse(b.time + 'Z'), a, c });
+    }
+  } catch (e) {
+    console.warn(`tv ${dmy}: ${e.message}`);
+  }
+  await sleep(700);
+}
+console.log(`broadcasts: ${broadcasts.length}`);
+
+const known = (name, teamId) => {
+  const t = teams.get(teamId);
+  const n = norm(name);
+  return !!t && (norm(t.name) === n || [...t.aliases].some((a) => norm(a) === n));
+};
+let learned = 0;
+const learn = (teamId, name) => {
+  if (!known(name, teamId)) {
+    teams.get(teamId).aliases.add(name);
+    learned++;
+  }
+};
+
+// Two passes: aliases learned in pass 1 can unlock matches in pass 2.
+for (let pass = 0; pass < 2; pass++) {
+  for (const f of fixtures) {
+    const cands = broadcasts.filter((b) => COMPETITION[f.league].test(b.competition) && Math.abs(b.t - f.t) <= 15 * 60000);
+    for (const b of cands) {
+      for (const [x, y] of [[b.a, b.c], [b.c, b.a]]) {
+        if (known(x, f.home) && !known(y, f.away)) learn(f.away, y);
+        if (known(y, f.away) && !known(x, f.home)) learn(f.home, x);
+      }
+    }
+    // Neither side known: accept only an unambiguous pairing.
+    const sameSlot = fixtures.filter((g) => g.league === f.league && Math.abs(g.t - f.t) <= 15 * 60000);
+    if (sameSlot.length === 1 && cands.length === 1) {
+      const b = cands[0];
+      if (![b.a, b.c].some((n) => known(n, f.home) || known(n, f.away))) {
+        learn(f.home, b.a);
+        learn(f.away, b.c);
+      }
+    }
+  }
+}
+console.log(`aliases learned: ${learned}`);
+
+const out = {
+  note: 'Hebrew team dictionary. id = ONE team id. Generated by scripts/gen-teams.mjs; add manual aliases freely, they are kept on re-run.',
+  generatedAt: new Date().toISOString(),
+  teams: [...teams.values()]
+    .map((t) => ({ id: t.id, name: t.name, leagues: t.leagues.sort(), aliases: [...t.aliases].filter((a) => a !== t.name).sort() }))
+    .sort((a, b) => a.leagues[0].localeCompare(b.leagues[0]) || a.name.localeCompare(b.name, 'he')),
+};
+writeFileSync(OUT, JSON.stringify(out, null, 2) + '\n');
+console.log(`wrote ${out.teams.length} teams to data/teams.json`);
