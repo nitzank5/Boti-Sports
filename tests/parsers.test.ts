@@ -117,3 +117,13 @@ describe('matching', () => {
     expect(mentionsLeague('ריאל מדריד ניצחה בלה ליגה', 'epl')).toBe(false);
   });
 });
+
+describe('favorites text match', () => {
+  it('finds a favorite team in article text', async () => {
+    const { mentionsAnyTeam, TEAMS } = await import('../shared/teams');
+    const hta = TEAMS.filter((t) => t.id === 5); // הפועל ת"א
+    expect(mentionsAnyTeam('בהפועל תל אביב רוצים להיצמד לפסגה', hta)).toBe(true);
+    expect(mentionsAnyTeam('בהפועל ת"א רוצים להיצמד לפסגה', hta)).toBe(true);
+    expect(mentionsAnyTeam('מכבי חיפה ניצחה', hta)).toBe(false);
+  });
+});

@@ -1,6 +1,9 @@
 import type { LeagueKey, NewsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
+import { useMemo } from 'react';
+import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
 import { useApi, useNow, useStored } from '../lib/api';
+import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
 import { Empty, LoadError, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
@@ -11,6 +14,11 @@ export default function News() {
   const [league, setLeague] = useStored<Filter>('news-league', 'all', FILTERS);
   const { data, error, loading, reload } = useApi<NewsResponse>(`/api/news?league=${league}`);
   const now = useNow(60000);
+  const favs = useFavorites();
+  const [mine, setMine] = useStored('news-mine', 'off', ['on', 'off'] as const);
+  const onlyMine = mine === 'on' && favs.size > 0;
+  const favTeams = useMemo(() => TEAMS.filter((t) => favs.has(t.id)), [favs]);
+  const items = (data?.items ?? []).filter((n) => !onlyMine || mentionsAnyTeam(`${n.title} ${n.summary}`, favTeams));
 
   return (
     <>
@@ -20,12 +28,23 @@ export default function News() {
         onChange={setLeague}
         options={[{ value: 'all' as Filter, label: 'הכל' }, ...LEAGUE_KEYS.map((k) => ({ value: k as Filter, label: LEAGUES[k].name }))]}
       />
+      {favs.size > 0 && (
+        <label className="mb-3 flex cursor-pointer items-center justify-between rounded-xl bg-white px-3 py-2.5 shadow-sm">
+          <span className="text-sm font-medium">⭐ רק כתבות על הקבוצות שלי</span>
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-emerald-600"
+            checked={mine === 'on'}
+            onChange={(e) => setMine(e.target.checked ? 'on' : 'off')}
+          />
+        </label>
+      )}
       <SourceNotice sources={data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={6} />)}
-      {data && data.items.length === 0 && <Empty>אין כתבות כרגע</Empty>}
+      {data && items.length === 0 && <Empty>{onlyMine ? 'אין כרגע כתבות על הקבוצות שלך' : 'אין כתבות כרגע'}</Empty>}
 
       <div className="space-y-2">
-        {data?.items.map((n) => (
+        {items.map((n) => (
           <a
             key={n.id}
             href={n.link}

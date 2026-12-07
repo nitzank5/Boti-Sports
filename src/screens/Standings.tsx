@@ -1,11 +1,13 @@
 import type { LeagueKey, StandingsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
+import { useFavorites } from '../lib/favorites';
 import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
 export default function Standings() {
   const [league, setLeague] = useStored<LeagueKey>('table-league', 'isr', LEAGUE_KEYS);
   const { data, error, loading, reload } = useApi<StandingsResponse>(`/api/standings?league=${league}`);
+  const favs = useFavorites();
   const empty = data && data.groups.every((g) => g.rows.length === 0);
 
   return (
@@ -36,14 +38,14 @@ export default function Standings() {
               </thead>
               <tbody>
                 {g.rows.map((r) => (
-                  <tr key={r.teamId} className="border-t border-slate-100">
+                  <tr key={r.teamId} className={`border-t border-slate-100 ${favs.has(r.teamId) ? 'bg-amber-50 font-bold' : ''}`}>
                     <td className="py-2 text-center text-slate-500" style={{ boxShadow: r.zoneColor ? `inset -3px 0 ${r.zoneColor}` : undefined }}>
                       {r.position}
                     </td>
                     <td className="max-w-0 py-2">
                       <div className="flex items-center gap-2">
                         <Logo src={r.logo} size={20} />
-                        <span className="truncate font-medium">{r.name}</span>
+                        <span className="truncate font-medium">{favs.has(r.teamId) && '⭐ '}{r.name}</span>
                       </div>
                     </td>
                     <td className="text-center">{r.played}</td>

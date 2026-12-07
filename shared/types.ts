@@ -56,6 +56,11 @@ export interface TodayResponse extends ApiEnvelope {
   matches: Match[];
 }
 
+/** Not-yet-played matches after today, up to UPCOMING_DAYS ahead. */
+export interface UpcomingResponse extends ApiEnvelope {
+  matches: Match[];
+}
+
 export interface Broadcast {
   id: number;
   title: string; // full ONE title

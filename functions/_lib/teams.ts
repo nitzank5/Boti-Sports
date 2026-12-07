@@ -1,20 +1,9 @@
 // Hebrew team dictionary (data/teams.json) and matching helpers.
 // Team ids are ONE team ids. Generate/refresh the file with `npm run teams`.
 import type { Broadcast, Channel, LeagueKey, Match } from '../../shared/types';
-import teamsData from '../../data/teams.json';
+import { norm, TEAMS } from '../../shared/teams';
 
-export interface TeamEntry { id: number; name: string; leagues: LeagueKey[]; aliases: string[] }
-const TEAMS = (teamsData as { teams: TeamEntry[] }).teams;
-
-/** Hebrew-aware normalization: drop quotes/gershayim/dots/dashes, collapse spaces. */
-export function norm(s: string): string {
-  return s
-    .replace(/[״”“"׳'`’‘]/g, '')
-    .replace(/[.\-–—_()]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
+export { norm };
 
 const aliasIndex = new Map<string, Set<number>>();
 for (const t of TEAMS) {
