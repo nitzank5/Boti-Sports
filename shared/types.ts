@@ -54,6 +54,8 @@ export interface Match {
 export interface TodayResponse extends ApiEnvelope {
   date: string; // YYYY-MM-DD, Asia/Jerusalem
   matches: Match[];
+  /** false if the TV schedule could not be loaded: channels are unknown, so don't filter by them. */
+  tvAvailable: boolean;
 }
 
 /** Not-yet-played matches after today, up to UPCOMING_DAYS ahead. */

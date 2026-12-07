@@ -24,6 +24,7 @@ export const onRequestGet: PagesFunction = (ctx) =>
       date: today,
       updatedAt: new Date().toISOString(),
       matches,
+      tvAvailable: tv.items.length > 0,
       sources: [...leagues.map((r) => r.status), tv.status],
     };
   });

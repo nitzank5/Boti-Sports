@@ -7,8 +7,6 @@ import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 import FavoritesPicker from '../components/FavoritesPicker';
 
-const UPCOMING_MATCH_DAYS = 3;
-
 /** Refresh every 60s while a match is live, or should have started but isn't marked live yet. */
 function needsRefresh(matches: Match[] | undefined): boolean {
   const now = Date.now();
@@ -25,24 +23,23 @@ export default function Today() {
 
   const isFav = (m: Match) => favs.has(m.home.id) || favs.has(m.away.id);
   const favFirst = (a: Match, b: Match) => Number(isFav(b)) - Number(isFav(a)) || a.kickoff.localeCompare(b.kickoff);
-  const liveMatches = (d?.matches.filter((m) => m.status === 'live') ?? []).sort(favFirst);
-  const rest = (d?.matches.filter((m) => m.status !== 'live') ?? []).sort(favFirst);
+  // Only matches on Israeli TV. If the TV schedule failed to load, show everything instead of nothing.
+  const [showAll, setShowAll] = useState(false);
+  const all = d?.matches ?? [];
+  const onTv = d?.tvAvailable === false ? all : all.filter((m) => m.channels.length > 0);
+  const hidden = all.length - onTv.length;
+  const visible = showAll ? all : onTv;
+  const liveMatches = visible.filter((m) => m.status === 'live').sort(favFirst);
+  const rest = visible.filter((m) => m.status !== 'live').sort(favFirst);
 
-  // Upcoming: the next few match days, then each favorite team's next match beyond them.
+  // Next match of each favorite team that isn't playing today.
   const today = jerusalemYmd();
   const future = (up.data?.matches ?? []).filter((m) => jerusalemYmd(new Date(m.kickoff)) > today);
-  const days = new Map<string, Match[]>();
-  for (const m of future) {
-    const day = jerusalemYmd(new Date(m.kickoff));
-    if (!days.has(day) && days.size >= UPCOMING_MATCH_DAYS) break;
-    days.set(day, [...(days.get(day) ?? []), m]);
-  }
-  const shown = new Set([...days.values()].flat().map((m) => m.id));
   const nextFav: Match[] = [];
   for (const id of favs) {
-    if (d?.matches.some((m) => m.home.id === id || m.away.id === id)) continue; // already playing today
+    if (all.some((m) => m.home.id === id || m.away.id === id)) continue;
     const m = future.find((x) => x.home.id === id || x.away.id === id);
-    if (m && !shown.has(m.id) && !nextFav.includes(m)) nextFav.push(m);
+    if (m && !nextFav.includes(m)) nextFav.push(m);
   }
   nextFav.sort((a, b) => a.kickoff.localeCompare(b.kickoff));
 
@@ -65,9 +62,11 @@ export default function Today() {
       />
       <SourceNotice sources={d?.sources} />
       {!d && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={3} />)}
-      {d && d.matches.length === 0 && (
+      {d && visible.length === 0 && (
         <div className="mb-4 rounded-xl bg-white px-3 py-3 text-center text-sm text-slate-500 shadow-sm">
-          אין היום משחקים בליגת העל, בפרמייר ליג או בליגת האלופות
+          {all.length === 0
+            ? 'אין היום משחקים בליגת העל, בפרמייר ליג או בליגת האלופות'
+            : 'אין היום משחקים בשידור בישראל'}
         </div>
       )}
 
@@ -91,7 +90,17 @@ export default function Today() {
         </section>
       )}
 
-      {up.data && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll(!showAll)}
+          className="mb-4 w-full text-center text-xs text-slate-500 underline"
+        >
+          {showAll ? 'הסתר משחקים ללא שידור בישראל' : `עוד ${hidden} משחקים היום ללא שידור בישראל`}
+        </button>
+      )}
+
+      {up.data && nextFav.length > 0 && <SourceNotice sources={up.data.sources.filter((s) => !d?.sources.some((x) => x.label === s.label && !x.ok))} />}
       {nextFav.length > 0 && (
         <section className="mb-5">
           <h2 className="mb-2 text-lg font-extrabold">⭐ המשחק הבא של הקבוצות שלי</h2>
@@ -100,21 +109,6 @@ export default function Today() {
           </ul>
         </section>
       )}
-      {days.size > 0 && (
-        <section className="mb-4">
-          <h2 className="mb-2 text-lg font-extrabold">המשחקים הקרובים</h2>
-          {[...days].map(([day, list]) => (
-            <div key={day} className="mb-3">
-              <h3 className="mb-1 text-sm font-bold text-slate-600">{fmtDay(day)}</h3>
-              <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
-                {list.map((m) => <MatchRow key={m.id} m={m} fav={isFav(m)} />)}
-              </ul>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {!up.data && !up.error && d && <Skeleton rows={2} />}
 
       {picker && <FavoritesPicker onClose={() => setPicker(false)} />}
     </>
@@ -180,7 +174,7 @@ function MatchRow({ m, fav, showDay }: { m: Match; fav: boolean; showDay?: boole
 
 function Channels({ m, compact }: { m: Match; compact?: boolean }) {
   if (m.channels.length === 0) {
-    return <span className="text-xs text-slate-400">{compact ? '' : 'ערוץ לא ידוע'}</span>;
+    return <span className="text-xs text-slate-400">{compact ? 'ערוץ טרם פורסם' : 'ערוץ לא ידוע'}</span>;
   }
   return (
     <>
