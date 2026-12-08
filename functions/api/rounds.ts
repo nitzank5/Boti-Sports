@@ -12,7 +12,7 @@ export const onRequestGet: PagesFunction = (ctx) => {
   const league = isLeagueKey(p) ? p : 'isr';
   const asked = params.get('round');
   // Short cache: a round can be in play. loadLeague keeps its own freshness rules.
-  return cachedResponse(ctx, ctx.request, 60, async (): Promise<RoundsResponse> => {
+  return cachedResponse(ctx, ctx.request, 30, async (): Promise<RoundsResponse> => {
     const res = await loadLeague(ctx, league);
     const all = res.data?.matches ?? [];
     const rounds = roundOrder(all);

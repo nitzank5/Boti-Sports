@@ -153,3 +153,27 @@ export interface TeamResponse extends ApiEnvelope {
   coach: string | null;
   squad: Player[]; // GK, DEF, MID, ATT, then by shirt number
 }
+
+export interface LineupPlayer {
+  id: number;
+  name: string;
+  number: number | null;
+  position: PlayerPosition;
+}
+
+export type MatchEventType = 'goal' | 'own_goal' | 'penalty' | 'yellow' | 'red' | 'sub' | 'other';
+
+export interface MatchEvent {
+  minute: string; // "45+2'"
+  type: MatchEventType;
+  team: 'home' | 'away';
+  player: string; // the scorer / booked player / player coming OFF
+  playerIn: string | null; // substitutions only
+}
+
+/** One match: score, events and lineups (lineups appear ~30-60 min before kickoff). */
+export interface MatchDetailResponse extends ApiEnvelope {
+  match: Match; // from the league feed, with the live state from the match itself
+  lineups: { home: LineupPlayer[]; away: LineupPlayer[] };
+  events: MatchEvent[]; // in match order
+}

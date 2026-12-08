@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { closeSheet, useSheet } from '../lib/sheets';
 import FavoritesPicker from './FavoritesPicker';
 import SettingsSheet from './SettingsSheet';
+import MatchSheet from './MatchSheet';
 import TeamSheet from './TeamSheet';
 
 /** Renders the open sheet, if any. Mounted once in App. */
@@ -19,6 +20,7 @@ export default function SheetHost() {
   }, [sheet]);
   if (!sheet) return null;
   if (sheet.kind === 'team') return <TeamSheet key={sheet.id} id={sheet.id} />;
+  if (sheet.kind === 'match') return <MatchSheet key={sheet.id} id={sheet.id} />;
   if (sheet.kind === 'favorites') return <FavoritesPicker />;
   return <SettingsSheet />;
 }

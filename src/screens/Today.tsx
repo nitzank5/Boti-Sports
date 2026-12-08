@@ -3,11 +3,11 @@ import type { Match, TodayResponse, UpcomingResponse } from '../../shared/types'
 import { LEAGUES } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
-import { openSheet, openTeam } from '../lib/sheets';
+import { openMatch, openSheet } from '../lib/sheets';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
-/** Refresh every 60s while a match is live, or should have started but isn't marked live yet. */
+/** Refresh every 30s while a match is live, or should have started but isn't marked live yet. */
 function needsRefresh(matches: Match[] | undefined): boolean {
   const now = Date.now();
   return !!matches?.some((m) => m.status === 'live' || (m.status === 'pre' && Date.parse(m.kickoff) <= now));
@@ -19,7 +19,7 @@ export default function Today() {
   const { data: d, error, loading, stored, reload } = useApi<TodayResponse>('/api/today', refreshMs);
   // Only needed for "next match of my teams".
   const up = useApi<UpcomingResponse>(favs.size > 0 ? '/api/upcoming' : null);
-  useEffect(() => setRefreshMs(needsRefresh(d?.matches) ? 60000 : null), [d]);
+  useEffect(() => setRefreshMs(needsRefresh(d?.matches) ? 30000 : null), [d]);
 
   const isFav = (m: Match) => favs.has(m.home.id) || favs.has(m.away.id);
   const favFirst = (a: Match, b: Match) => Number(isFav(b)) - Number(isFav(a)) || a.kickoff.localeCompare(b.kickoff);
@@ -120,7 +120,14 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
   const hasScore = m.home.score !== null && m.away.score !== null;
   const ring = isLive ? 'ring-2 ring-red-500/70' : fav ? 'ring-2 ring-amber-400' : '';
   return (
-    <article className={`rounded-xl bg-white p-3 shadow-sm ${ring}`}>
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => openMatch(m.id)}
+      onKeyDown={(e) => e.key === 'Enter' && openMatch(m.id)}
+      aria-label={`${m.home.name} - ${m.away.name}`}
+      className={`cursor-pointer rounded-xl bg-white p-3 shadow-sm transition-opacity active:opacity-60 ${ring}`}
+    >
       <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
         <span>
           {fav && '⭐ '}
@@ -128,11 +135,11 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
           {m.round ? ` · ${m.round}` : ''}
         </span>
         <span className="tabular font-medium">
-          {isLive ? <span className="font-bold text-red-600">{m.minute ?? 'חי'}</span> : m.status === 'post' ? 'הסתיים' : null}
+          {isLive ? <span dir="ltr" className="font-bold text-red-600">{m.minute ?? 'חי'}</span> : m.status === 'post' ? 'הסתיים' : null}
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <TeamName id={m.home.id} name={m.home.name} logo={m.home.logo} />
+        <TeamName name={m.home.name} logo={m.home.logo} />
         <div className={`tabular min-w-16 text-center text-xl font-extrabold ${isLive ? 'text-red-600' : ''}`}>
           {hasScore ? (
             // RTL: home score on the right, next to the home team.
@@ -141,7 +148,7 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
             <span className="text-base font-bold text-slate-400">{fmtTime(m.kickoff)}</span>
           )}
         </div>
-        <TeamName id={m.away.id} name={m.away.name} logo={m.away.logo} end />
+        <TeamName name={m.away.name} logo={m.away.logo} end />
       </div>
       <div className="mt-2 flex flex-wrap justify-center gap-1">
         <Channels m={m} />
@@ -153,7 +160,13 @@ function MatchCard({ m, fav }: { m: Match; fav: boolean }) {
 /** Compact row for upcoming matches. */
 function MatchRow({ m, fav, showDay }: { m: Match; fav: boolean; showDay?: boolean }) {
   return (
-    <li className={`flex items-center gap-3 px-3 py-2.5 ${fav ? 'bg-amber-50' : ''}`}>
+    <li
+      role="button"
+      tabIndex={0}
+      onClick={() => openMatch(m.id)}
+      onKeyDown={(e) => e.key === 'Enter' && openMatch(m.id)}
+      className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 active:opacity-60 ${fav ? 'bg-amber-50' : ''}`}
+    >
       <div className="w-12 shrink-0 text-center">
         <div className="tabular text-sm font-bold">{fmtTime(m.kickoff)}</div>
         {showDay && <div className="text-[11px] text-slate-500">{fmtDay(jerusalemYmd(new Date(m.kickoff))).replace(/^(היום|מחר) · /, '')}</div>}
@@ -187,11 +200,11 @@ function Channels({ m, compact }: { m: Match; compact?: boolean }) {
   );
 }
 
-function TeamName({ id, name, logo, end }: { id: number; name: string; logo: string | null; end?: boolean }) {
+function TeamName({ name, logo, end }: { name: string; logo: string | null; end?: boolean }) {
   return (
-    <button type="button" onClick={() => openTeam(id)} className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : 'text-right'}`}>
+    <div className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : ''}`}>
       <Logo src={logo} size={28} />
       <span className="truncate font-bold">{name}</span>
-    </button>
+    </div>
   );
 }

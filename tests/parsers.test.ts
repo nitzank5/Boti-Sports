@@ -7,7 +7,7 @@ import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
 import { currentRound, roundOrder } from '../shared/rounds';
-import { parseOneMatchLive } from '../functions/_lib/sources/one-match';
+import { parseOneMatch, parseOneMatchLive } from '../functions/_lib/sources/one-match';
 import { parseOneTeam } from '../functions/_lib/sources/one-team';
 import { parseHaaretz } from '../functions/_lib/sources/haaretz';
 import { parseYnet } from '../functions/_lib/sources/ynet';
@@ -192,7 +192,12 @@ describe('rounds', () => {
     m(4, 'מחזור 3', '2026-09-05T17:00:00Z', 'pre'),
   ];
   it('orders rounds by first kickoff', () => expect(roundOrder(all)).toEqual(['מחזור 1', 'מחזור 2', 'מחזור 3']));
-  it('opens on the latest round with a result', () => expect(currentRound(all)).toBe('מחזור 2'));
+  const now = Date.parse('2026-08-30T12:00:00Z'); // between rounds 2 and 3
+  it('opens on the latest round with a result', () => expect(currentRound(all, undefined, now)).toBe('מחזור 2'));
+  it('moves to the next round a day before it starts', () =>
+    expect(currentRound(all, undefined, Date.parse('2026-09-04T20:00:00Z'))).toBe('מחזור 3'));
+  it('stays on a round that is still being played', () =>
+    expect(currentRound([...all, m(7, 'מחזור 2', '2026-09-04T18:00:00Z', 'pre')], undefined, Date.parse('2026-09-04T20:00:00Z'))).toBe('מחזור 2'));
   it('prefers a round in play', () => expect(currentRound([...all, m(5, 'מחזור 3', '2026-09-05T18:00:00Z', 'live')])).toBe('מחזור 3'));
   it('before the season: the first round', () => expect(currentRound([m(6, 'מחזור 1', '2026-08-22T17:00:00Z', 'pre')])).toBe('מחזור 1'));
 });
@@ -219,5 +224,18 @@ describe('ONE match (live correction)', () => {
       .toEqual({ status: 'live', minute: "45+2'", homeScore: 2, awayScore: 1 }));
   it('not started: no score', () => expect(parseOneMatchLive(raw({}))).toEqual({ status: 'pre', minute: null, homeScore: null, awayScore: null }));
   it('finished', () => expect(parseOneMatchLive(raw({ isStarted: true, homeTeam: { score: 0 }, awayTeam: { score: 3 } })).status).toBe('post'));
+  it('half-time', () =>
+    expect(parseOneMatchLive(raw({ isLive: true, isStarted: true, statusText: 'מחצית', homeTeam: { score: 2 }, awayTeam: { score: 1 } })).minute).toBe('מחצית'));
   it('fails loudly on a changed format', () => expect(() => parseOneMatchLive({} as never)).toThrow());
+  it('events and lineups (fixture: Netanya 3-1 Petah Tikva)', () => {
+    const d = parseOneMatch(JSON.parse(fx('one-match.json')));
+    expect(d.live).toEqual({ status: 'post', minute: null, homeScore: 3, awayScore: 1 });
+    expect(d.lineups.home).toHaveLength(11);
+    expect(d.lineups.away).toHaveLength(11);
+    expect(d.events.filter((e) => e.type === 'goal')).toHaveLength(4);
+    const sub = d.events.find((e) => e.type === 'sub')!;
+    expect(sub.player).toBeTruthy();
+    expect(sub.playerIn).toBeTruthy();
+    expect(d.events.some((e) => e.type === 'yellow')).toBe(true);
+  });
 });

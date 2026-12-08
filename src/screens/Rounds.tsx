@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { LeagueKey, Match, RoundsResponse } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
-import { openTeam } from '../lib/sheets';
+import { openMatch } from '../lib/sheets';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { Empty, LoadError, Logo, Skeleton, SourceNotice } from '../components/ui';
 
@@ -11,7 +11,7 @@ export default function Rounds({ league }: { league: LeagueKey }) {
   const [round, setRound] = useState<string | null>(null); // null = current round
   const url = `/api/rounds?league=${league}${round ? `&round=${encodeURIComponent(round)}` : ''}`;
   const live = useRef(false);
-  const { data, error, stored, reload } = useApi<RoundsResponse>(url, live.current ? 60000 : null);
+  const { data, error, stored, reload } = useApi<RoundsResponse>(url, live.current ? 30000 : null);
   live.current = !!data?.matches.some((m) => m.status === 'live');
   const favs = useFavorites();
 
@@ -86,8 +86,14 @@ function ResultRow({ m, favs }: { m: Match; favs: Set<number> }) {
   // Winner in bold once the match is over.
   const win = m.status === 'post' && played ? Math.sign(m.home.score! - m.away.score!) : null;
   return (
-    <li className={`flex items-center gap-2 px-3 py-2.5 text-sm ${fav ? 'bg-amber-50' : ''}`}>
-      <Side id={m.home.id} name={m.home.name} logo={m.home.logo} star={favs.has(m.home.id)} bold={win === 1} />
+    <li
+      role="button"
+      tabIndex={0}
+      onClick={() => openMatch(m.id)}
+      onKeyDown={(e) => e.key === 'Enter' && openMatch(m.id)}
+      className={`flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm active:opacity-60 ${fav ? 'bg-amber-50' : ''}`}
+    >
+      <Side name={m.home.name} logo={m.home.logo} star={favs.has(m.home.id)} bold={win === 1} />
       <div className="w-16 shrink-0 text-center">
         {played ? (
           // RTL: home score on the right, next to the home team.
@@ -95,18 +101,18 @@ function ResultRow({ m, favs }: { m: Match; favs: Set<number> }) {
         ) : (
           <div className="tabular font-bold text-slate-500">{fmtTime(m.kickoff)}</div>
         )}
-        {isLive && <div className="tabular text-[11px] font-bold text-red-600">{m.minute ?? 'חי'}</div>}
+        {isLive && <div dir="ltr" className="tabular text-[11px] font-bold text-red-600">{m.minute ?? 'חי'}</div>}
       </div>
-      <Side id={m.away.id} name={m.away.name} logo={m.away.logo} star={favs.has(m.away.id)} bold={win === -1} end />
+      <Side name={m.away.name} logo={m.away.logo} star={favs.has(m.away.id)} bold={win === -1} end />
     </li>
   );
 }
 
-function Side({ id, name, logo, star, bold, end }: { id: number; name: string; logo: string | null; star: boolean; bold: boolean; end?: boolean }) {
+function Side({ name, logo, star, bold, end }: { name: string; logo: string | null; star: boolean; bold: boolean; end?: boolean }) {
   return (
-    <button type="button" onClick={() => openTeam(id)} className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : 'text-right'}`}>
+    <div className={`flex min-w-0 flex-1 items-center gap-2 ${end ? 'flex-row-reverse text-left' : ''}`}>
       <Logo src={logo} size={20} />
       <span className={`truncate ${bold ? 'font-bold' : 'font-medium'}`}>{star && '⭐ '}{name}</span>
-    </button>
+    </div>
   );
 }

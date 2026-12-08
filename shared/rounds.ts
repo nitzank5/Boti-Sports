@@ -14,13 +14,23 @@ export function roundOrder(matches: M[]): string[] {
   return [...first.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([r]) => r);
 }
 
-/** The round to open on: one with a live match, else the latest round with a
- *  played match, else the first round. */
-export function currentRound(matches: M[], rounds = roundOrder(matches)): string | null {
+const AHEAD_MS = 24 * 3600_000;
+
+/** The round to open on: one with a live match; else the latest round with a played
+ *  match, unless it is complete and the next round starts within 24 hours; else the first round. */
+export function currentRound(matches: M[], rounds = roundOrder(matches), now = Date.now()): string | null {
   const live = matches.find((m) => m.status === 'live');
   if (live) return live.round;
   for (let i = rounds.length - 1; i >= 0; i--) {
-    if (matches.some((m) => m.round === rounds[i] && m.status === 'post')) return rounds[i];
+    const played = matches.filter((m) => m.round === rounds[i]);
+    if (!played.some((m) => m.status === 'post')) continue;
+    const next = rounds[i + 1];
+    const complete = played.every((m) => m.status === 'post');
+    if (next && complete) {
+      const starts = Math.min(...matches.filter((m) => m.round === next).map((m) => Date.parse(m.kickoff)));
+      if (starts - now < AHEAD_MS) return next;
+    }
+    return rounds[i];
   }
   return rounds[0] ?? null;
 }
