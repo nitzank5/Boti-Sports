@@ -1,5 +1,6 @@
 // Favorite teams (ONE team ids), stored in localStorage, shared across screens.
 import { useSyncExternalStore } from 'react';
+import { markPrefsChanged } from './prefsClock';
 
 const KEY = 'fav-teams';
 const listeners = new Set<() => void>();
@@ -16,8 +17,9 @@ function read(): number[] {
 let snapshot = read();
 let set = new Set(snapshot);
 
-function write(ids: number[]) {
+function write(ids: number[], fromSync = false) {
   localStorage.setItem(KEY, JSON.stringify(ids));
+  if (!fromSync) markPrefsChanged();
   snapshot = ids;
   set = new Set(ids);
   listeners.forEach((l) => l());
@@ -31,6 +33,13 @@ window.addEventListener('storage', (e) => {
     listeners.forEach((l) => l());
   }
 });
+
+/** Replace the whole list with the copy saved on the server (does not count as a local change). */
+export function setFavoritesFromSync(ids: number[]) {
+  write(ids, true);
+}
+
+export const getFavorites = () => snapshot;
 
 export function toggleFavorite(id: number) {
   write(set.has(id) ? snapshot.filter((x) => x !== id) : [...snapshot, id]);

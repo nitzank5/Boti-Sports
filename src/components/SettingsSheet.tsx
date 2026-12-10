@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { TEAMS } from '../../shared/teams';
+import { joinWithCode, useAccount } from '../lib/account';
 import { useFavorites } from '../lib/favorites';
 import { openSheet } from '../lib/sheets';
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme';
@@ -37,6 +39,79 @@ export default function SettingsSheet() {
         <span className="rotate-180 text-slate-400"><BackChevron size={18} /></span>
       </button>
       <p className="mt-1 text-xs text-slate-500">הקבוצות מודגשות במשחקים, בטבלאות ובחדשות.</p>
+
+      <SyncSection />
     </SheetFrame>
+  );
+}
+
+/** Same preferences on the phone and the computer: show this device's code, or type another's. */
+function SyncSection() {
+  const { available, code } = useAccount();
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  if (available !== true || !code) return null; // server storage not set up: nothing to offer
+
+  const join = async () => {
+    setBusy(true);
+    setMsg(null);
+    const err = await joinWithCode(input);
+    setBusy(false);
+    setMsg(err ? { ok: false, text: err } : { ok: true, text: 'מסונכרן. ההעדפות מהמכשיר השני הועתקו לכאן.' });
+    if (!err) setInput('');
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked: the code is on screen anyway */
+    }
+  };
+
+  return (
+    <>
+      <h3 className="mt-6 mb-1 text-sm font-bold text-slate-700">סנכרון בין מכשירים</h3>
+      <div className="rounded-xl bg-white p-3 shadow-sm">
+        <div className="text-xs text-slate-500">הקוד של המכשיר הזה</div>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span dir="ltr" className="tabular text-2xl font-extrabold tracking-widest">{code}</span>
+          <button type="button" onClick={copy} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium">
+            {copied ? 'הועתק ✓' : 'העתקה'}
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">במכשיר השני: הגדרות ← להקליד את הקוד הזה. הקבוצות והמראה יהיו זהים בשניהם.</p>
+
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <label htmlFor="sync-code" className="text-xs text-slate-500">יש לך קוד ממכשיר אחר?</label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="sync-code"
+              dir="ltr"
+              value={input}
+              onChange={(e) => setInput(e.target.value.toUpperCase())}
+              placeholder="XXXX-XXXX"
+              autoCapitalize="characters"
+              autoComplete="off"
+              maxLength={9}
+              className="tabular min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-lg tracking-widest outline-none focus:border-emerald-500"
+            />
+            <button
+              type="button"
+              disabled={busy || input.replace(/[^A-Z0-9]/g, '').length !== 8}
+              onClick={join}
+              className="rounded-lg bg-emerald-600 px-4 text-sm font-bold text-[#fff] disabled:opacity-40"
+            >
+              {busy ? '…' : 'סנכרון'}
+            </button>
+          </div>
+          {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</p>}
+          <p className="mt-1 text-[11px] text-slate-400">ההעדפות במכשיר הזה יוחלפו בהעדפות של המכשיר השני.</p>
+        </div>
+      </div>
+    </>
   );
 }

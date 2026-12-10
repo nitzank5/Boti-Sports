@@ -8,6 +8,7 @@ import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
 import { currentRound, roundOrder } from '../shared/rounds';
 import { parseOneMatch, parseOneMatchLive } from '../functions/_lib/sources/one-match';
+import { formatSyncCode, isSyncCode, isUserId, newSyncCode, normalizeSyncCode, sanitizePrefs } from '../shared/prefs';
 import { parseOneTeam } from '../functions/_lib/sources/one-team';
 import { parseHaaretz } from '../functions/_lib/sources/haaretz';
 import { parseYnet } from '../functions/_lib/sources/ynet';
@@ -237,5 +238,25 @@ describe('ONE match (live correction)', () => {
     expect(sub.player).toBeTruthy();
     expect(sub.playerIn).toBeTruthy();
     expect(d.events.some((e) => e.type === 'yellow')).toBe(true);
+  });
+});
+
+describe('preferences', () => {
+  it('keeps only known teams and valid values', () => {
+    const p = sanitizePrefs({ favorites: [3, 3, 999999, 'x', 22], theme: 'neon', updatedAt: 5 });
+    expect(p).toEqual({ favorites: [3, 22], theme: 'auto', updatedAt: 5 });
+  });
+  it('rejects garbage', () => expect(sanitizePrefs('nope')).toEqual({ favorites: [], theme: 'auto', updatedAt: 0 }));
+  it('caps a future timestamp (a wrong clock cannot win forever)', () =>
+    expect(sanitizePrefs({ updatedAt: Date.now() + 1e10 }).updatedAt).toBeLessThanOrEqual(Date.now() + 60_000));
+  it('sync codes: 8 readable characters, typed with or without dash and case', () => {
+    const c = newSyncCode((n) => crypto.getRandomValues(new Uint8Array(n)));
+    expect(isSyncCode(c)).toBe(true);
+    expect(c).not.toMatch(/[01OIL]/);
+    expect(normalizeSyncCode(formatSyncCode(c).toLowerCase())).toBe(c);
+  });
+  it('user ids must be random UUIDs', () => {
+    expect(isUserId(crypto.randomUUID())).toBe(true);
+    expect(isUserId("1' OR 1=1")).toBe(false);
   });
 });

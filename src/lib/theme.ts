@@ -1,6 +1,7 @@
 // Theme choice: auto (follow the phone) / light / dark. Applied as <html data-theme>.
 // The first paint is handled by the inline script in index.html; keep the two in sync.
 import { useSyncExternalStore } from 'react';
+import { markPrefsChanged } from './prefsClock';
 
 export type ThemePref = 'auto' | 'light' | 'dark';
 const KEY = 'theme';
@@ -20,8 +21,11 @@ function apply() {
 }
 mq.addEventListener('change', apply);
 
-export function setThemePref(p: ThemePref) {
+export const getThemePref = () => pref;
+
+export function setThemePref(p: ThemePref, fromSync = false) {
   pref = p;
+  if (!fromSync) markPrefsChanged();
   if (p === 'auto') localStorage.removeItem(KEY);
   else localStorage.setItem(KEY, p);
   apply();

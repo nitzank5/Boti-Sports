@@ -1,3 +1,8 @@
-name = "sport-il"
+name = "boti-sports"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "boti-sports"
+database_id = "69ac552e-70ac-4eb3-b4e8-bdb9efd354cf"
