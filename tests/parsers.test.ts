@@ -260,3 +260,21 @@ describe('preferences', () => {
     expect(isUserId("1' OR 1=1")).toBe(false);
   });
 });
+
+describe('sport1 article preview', () => {
+  it('takes the first real paragraphs only, capped', async () => {
+    const { parseSport1Opening } = await import('../functions/_lib/sources/sport1');
+    const long = 'מילה '.repeat(150);
+    const html = '<figure><p>כיתוב</p></figure><p>פסקה ראשונה עם מספיק טקסט כדי להיחשב.</p><p>&nbsp;</p>'
+      + '<p>פסקה <strong>שנייה</strong> עם מספיק טקסט גם היא.</p><p>' + long + '</p><p>' + long + '</p>';
+    const out = parseSport1Opening({ content: { rendered: html } });
+    expect(out[0]).toBe('פסקה ראשונה עם מספיק טקסט כדי להיחשב.');
+    expect(out[1]).toBe('פסקה שנייה עם מספיק טקסט גם היא.');
+    expect(out.join('').length).toBeLessThanOrEqual(900);
+    expect(out.length).toBeLessThanOrEqual(3);
+  });
+  it('rejects a bad response', async () => {
+    const { parseSport1Opening } = await import('../functions/_lib/sources/sport1');
+    expect(() => parseSport1Opening({})).toThrow();
+  });
+});

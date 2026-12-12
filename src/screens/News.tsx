@@ -5,6 +5,7 @@ import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
 import { useApi, useNow, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
+import { openArticle } from '../lib/sheets';
 import { Empty, LoadError, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
 type Filter = LeagueKey | 'all';
@@ -46,12 +47,11 @@ export default function News() {
 
       <div className="space-y-2">
         {items.map((n) => (
-          <a
+          <button
+            type="button"
             key={n.id}
-            href={n.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex gap-3 rounded-xl bg-white p-3 shadow-sm active:bg-slate-50"
+            onClick={() => openArticle(n)}
+            className="flex w-full gap-3 rounded-xl bg-white p-3 text-right shadow-sm active:bg-slate-50"
           >
             {n.image && (
               <img src={n.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-20 w-24 shrink-0 rounded-lg bg-slate-100 object-cover" />
@@ -64,7 +64,7 @@ export default function News() {
                 {league === 'all' && ` · ${n.leagues.map((l) => LEAGUES[l].name).join(', ')}`}
               </div>
             </div>
-          </a>
+          </button>
         ))}
       </div>
     </>

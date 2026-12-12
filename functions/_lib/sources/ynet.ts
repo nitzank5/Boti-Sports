@@ -23,7 +23,7 @@ export function parseYnet(xml: string): NewsItem[] {
     return [{
       id: `ynet:${it.link}`,
       title: it.title,
-      summary: truncate(it.description, 220),
+      summary: truncate(it.description, 600),
       link: it.link,
       source: 'ynet',
       leagues,

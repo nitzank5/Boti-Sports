@@ -4,6 +4,7 @@ import FavoritesPicker from './FavoritesPicker';
 import SettingsSheet from './SettingsSheet';
 import MatchSheet from './MatchSheet';
 import TeamSheet from './TeamSheet';
+import ArticleSheet from './ArticleSheet';
 
 /** Renders the open sheet, if any. Mounted once in App. */
 export default function SheetHost() {
@@ -21,6 +22,7 @@ export default function SheetHost() {
   if (!sheet) return null;
   if (sheet.kind === 'team') return <TeamSheet key={sheet.id} id={sheet.id} />;
   if (sheet.kind === 'match') return <MatchSheet key={sheet.id} id={sheet.id} />;
+  if (sheet.kind === 'article') return <ArticleSheet key={sheet.item.id} item={sheet.item} />;
   if (sheet.kind === 'favorites') return <FavoritesPicker />;
   return <SettingsSheet />;
 }

@@ -28,7 +28,7 @@ export function parseHaaretz(xml: string): NewsItem[] {
     return [{
       id: `haaretz:${it.link}`,
       title: it.title,
-      summary: truncate(it.description, 220),
+      summary: truncate(it.description, 600),
       link: it.link,
       source: 'הארץ',
       leagues,

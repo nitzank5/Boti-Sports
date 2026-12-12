@@ -1,9 +1,10 @@
 // Full-screen sheets (team squad, settings, my teams) stacked on browser history,
 // so both the on-screen "חזרה" button and the phone's Back button close the top one.
 import { useSyncExternalStore } from 'react';
+import type { NewsItem } from '../../shared/types';
 import { TEAMS } from '../../shared/teams';
 
-export type Sheet = { kind: 'team'; id: number } | { kind: 'match'; id: number } | { kind: 'settings' } | { kind: 'favorites' };
+export type Sheet = { kind: 'team'; id: number } | { kind: 'match'; id: number } | { kind: 'article'; item: NewsItem } | { kind: 'settings' } | { kind: 'favorites' };
 
 const listeners = new Set<() => void>();
 const fromState = (s: unknown): Sheet | null => (s as { sheet?: Sheet } | null)?.sheet ?? null;
@@ -33,6 +34,7 @@ const KNOWN = new Set(TEAMS.map((t) => t.id));
 /** Only teams of the 3 leagues have a squad page. */
 export const hasTeamPage = (id: number) => KNOWN.has(id);
 export const openTeam = (id: number) => hasTeamPage(id) && openSheet({ kind: 'team', id });
+export const openArticle = (item: NewsItem) => openSheet({ kind: 'article', item });
 export const openMatch = (id: number) => openSheet({ kind: 'match', id });
 
 export const useSheet = () =>

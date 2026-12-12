@@ -22,7 +22,7 @@ export function parseOneNews(raw: any, league: LeagueKey): NewsItem[] {
     return [{
       id: `one:${a.ID}`,
       title,
-      summary: truncate(toText(a.Title?.Secondary), 220),
+      summary: truncate(toText(a.Title?.Secondary), 600),
       link: a.URL?.PC || `https://www.one.co.il/Article/${a.ID}.html`,
       source: 'ONE',
       leagues: [league],

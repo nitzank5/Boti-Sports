@@ -118,6 +118,12 @@ export interface NewsResponse extends ApiEnvelope {
   items: NewsItem[];
 }
 
+/** Opening paragraphs of one article, for the in-app preview. */
+export interface ArticleResponse {
+  id: string;
+  paragraphs: string[];
+}
+
 /** One round ("מחזור") of a league, with the list of all rounds for navigation. */
 export interface RoundsResponse extends ApiEnvelope {
   league: LeagueKey;
