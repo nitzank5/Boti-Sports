@@ -152,20 +152,20 @@ function TeamLineup({ name, players, events }: { name: string; players: LineupPl
           <li key={p.id} className="flex items-center gap-1.5 px-2 py-1">
             <span className="tabular w-8 shrink-0 text-center text-xs font-bold text-slate-400">{p.number ?? ''}</span>
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            <span className="shrink-0 text-[11px]">{marks(p.name)}</span>
-            {offAt(p.name) && <span dir="ltr" className="tabular shrink-0 text-[11px] text-red-500">↓{offAt(p.name)}</span>}
+            <span className="shrink-0 text-[0.6875rem]">{marks(p.name)}</span>
+            {offAt(p.name) && <span dir="ltr" className="tabular shrink-0 text-[0.6875rem] text-red-500">↓{offAt(p.name)}</span>}
           </li>
         ))}
       </ul>
       {subsIn.length > 0 && (
         <>
-          <div className="border-t border-slate-100 px-2 pt-1.5 text-[11px] font-bold text-slate-500">נכנסו</div>
+          <div className="border-t border-slate-100 px-2 pt-1.5 text-[0.6875rem] font-bold text-slate-500">נכנסו</div>
           <ul className="pb-1 text-sm">
             {subsIn.map((e, i) => (
               <li key={i} className="flex items-center gap-1.5 px-2 py-1">
-                <span dir="ltr" className="tabular w-8 shrink-0 text-center text-[11px] text-emerald-600">↑{e.minute}</span>
+                <span dir="ltr" className="tabular w-8 shrink-0 text-center text-[0.6875rem] text-emerald-600">↑{e.minute}</span>
                 <span className="min-w-0 flex-1 truncate">{e.playerIn}</span>
-                <span className="shrink-0 text-[11px]">{marks(e.playerIn!)}</span>
+                <span className="shrink-0 text-[0.6875rem]">{marks(e.playerIn!)}</span>
               </li>
             ))}
           </ul>

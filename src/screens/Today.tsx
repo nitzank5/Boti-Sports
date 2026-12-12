@@ -53,7 +53,7 @@ export default function Today() {
             <button
               type="button"
               onClick={() => openSheet({ kind: 'favorites' })}
-              className="rounded-full bg-white px-3 py-1 text-sm font-medium shadow-sm active:bg-slate-50"
+              className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-sm font-medium shadow-sm active:bg-slate-50"
             >
               ⭐ {favs.size > 0 ? `הקבוצות שלי (${favs.size})` : 'בחירת קבוצות'}
             </button>
@@ -169,7 +169,7 @@ function MatchRow({ m, fav, showDay }: { m: Match; fav: boolean; showDay?: boole
     >
       <div className="w-12 shrink-0 text-center">
         <div className="tabular text-sm font-bold">{fmtTime(m.kickoff)}</div>
-        {showDay && <div className="text-[11px] text-slate-500">{fmtDay(jerusalemYmd(new Date(m.kickoff))).replace(/^(היום|מחר) · /, '')}</div>}
+        {showDay && <div className="text-[0.6875rem] text-slate-500">{fmtDay(jerusalemYmd(new Date(m.kickoff))).replace(/^(היום|מחר) · /, '')}</div>}
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">

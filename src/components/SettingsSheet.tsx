@@ -3,6 +3,7 @@ import { TEAMS } from '../../shared/teams';
 import { joinWithCode, useAccount } from '../lib/account';
 import { useFavorites } from '../lib/favorites';
 import { openSheet } from '../lib/sheets';
+import { setFontSize, useFontSize, type FontSize } from '../lib/fontSize';
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme';
 import { BackChevron } from './icons';
 import { SheetFrame } from './Sheet';
@@ -14,8 +15,15 @@ const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'כהה' },
 ];
 
+const SIZES: { value: FontSize; label: string }[] = [
+  { value: 'normal', label: 'רגיל' },
+  { value: 'large', label: 'גדול' },
+  { value: 'xlarge', label: 'גדול מאוד' },
+];
+
 export default function SettingsSheet() {
   const theme = useThemePref();
+  const fontSize = useFontSize();
   const favs = useFavorites();
   const names = TEAMS.filter((t) => favs.has(t.id)).map((t) => t.name);
 
@@ -24,6 +32,10 @@ export default function SettingsSheet() {
       <h3 className="mb-1 text-sm font-bold text-slate-700">מראה</h3>
       <Segmented value={theme} onChange={setThemePref} options={THEMES} />
       <p className="-mt-1 mb-5 text-xs text-slate-500">"אוטומטי" עובר לכהה ולבהיר יחד עם הגדרות הטלפון.</p>
+
+      <h3 className="mb-1 text-sm font-bold text-slate-700">גודל טקסט</h3>
+      <Segmented value={fontSize} onChange={setFontSize} options={SIZES} />
+      <p className="-mt-1 mb-5 text-xs text-slate-500">חל על כל האתר, במכשיר הזה בלבד.</p>
 
       <h3 className="mb-1 text-sm font-bold text-slate-700">הקבוצות שלי</h3>
       <button
@@ -109,7 +121,7 @@ function SyncSection() {
             </button>
           </div>
           {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</p>}
-          <p className="mt-1 text-[11px] text-slate-400">ההעדפות במכשיר הזה יוחלפו בהעדפות של המכשיר השני.</p>
+          <p className="mt-1 text-[0.6875rem] text-slate-400">ההעדפות במכשיר הזה יוחלפו בהעדפות של המכשיר השני.</p>
         </div>
       </div>
     </>

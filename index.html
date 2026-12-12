@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f1f5f9" />
     <script>
-      // Apply the theme before first paint (no flash). Kept in sync with src/lib/theme.ts.
+      // Apply theme and text size before first paint (no flash). Kept in sync with src/lib/theme.ts and fontSize.ts.
       (function () {
         var p = localStorage.getItem('theme');
         var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.querySelector('meta[name=theme-color]').content = dark ? '#020617' : '#f1f5f9';
+        var f = { large: '112.5%', xlarge: '120%' }[localStorage.getItem('font-size')];
+        if (f) document.documentElement.style.fontSize = f;
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />

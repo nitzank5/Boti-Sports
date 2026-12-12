@@ -2,6 +2,7 @@ import type { ArticleResponse, NewsItem } from '../../shared/types';
 import { LEAGUES } from '../../shared/types';
 import { useApi, useNow } from '../lib/api';
 import { fmtAgo } from '../lib/format';
+import { nextFontSize, useFontSize } from '../lib/fontSize';
 import { SheetFrame } from './Sheet';
 
 const hasOpening = (id: string) => id.startsWith('sport1:');
@@ -10,13 +11,29 @@ const hasOpening = (id: string) => id.startsWith('sport1:');
  *  then a button to the full article on the source site. */
 export default function ArticleSheet({ item }: { item: NewsItem }) {
   const now = useNow(60000);
+  const fontSize = useFontSize();
   const { data, loading } = useApi<ArticleResponse>(hasOpening(item.id) ? `/api/article?id=${encodeURIComponent(item.id)}` : null);
   const opening = data?.paragraphs ?? [];
   // Sport1's summary is usually the first paragraph; don't show it twice.
   const showSummary = item.summary && !(opening[0] && opening[0].startsWith(item.summary.replace(/…$/, '').slice(0, 40)));
 
   return (
-    <SheetFrame label="תצוגה מקדימה של כתבה" title={null}>
+    <SheetFrame
+      label="תצוגה מקדימה של כתבה"
+      title={null}
+      actions={
+        <button
+          type="button"
+          onClick={nextFontSize}
+          aria-label="שינוי גודל טקסט"
+          className="flex h-9 items-baseline gap-0.5 rounded-full bg-white px-3 font-bold text-slate-700 shadow-sm active:opacity-60"
+        >
+          <span className="text-sm">א</span>
+          <span className="text-lg">א</span>
+          {fontSize !== 'normal' && <span className="mr-1 text-xs text-emerald-600">{fontSize === 'large' ? '+' : '++'}</span>}
+        </button>
+      }
+    >
       {item.image && (
         <img
           src={item.image}
@@ -29,7 +46,7 @@ export default function ArticleSheet({ item }: { item: NewsItem }) {
         {item.source} · {fmtAgo(item.publishedAt, now)} · {item.leagues.map((l) => LEAGUES[l].name).join(', ')}
       </div>
       <h1 className="mt-1 text-2xl font-extrabold leading-tight">{item.title}</h1>
-      <div className="mt-3 space-y-3 text-[17px] leading-relaxed text-slate-700">
+      <div className="mt-3 space-y-3 text-[1.0625rem] leading-relaxed text-slate-700">
         {showSummary && <p className="font-medium">{item.summary}</p>}
         {opening.map((p, i) => (
           <p key={i}>{p}</p>

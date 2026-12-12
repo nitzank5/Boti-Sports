@@ -53,7 +53,7 @@ export default function Broadcasts() {
                   </div>
                   <div className="flex w-20 shrink-0 flex-col items-center gap-0.5">
                     <span className="rounded bg-[#fff] px-1 py-0.5"><Logo src={b.channel.logo} size={18} width={52} /></span>
-                    <span className="max-w-full truncate text-[11px] text-slate-500">{b.channel.name}</span>
+                    <span className="max-w-full truncate text-[0.6875rem] text-slate-500">{b.channel.name}</span>
                   </div>
                 </li>
               );

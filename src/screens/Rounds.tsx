@@ -101,7 +101,7 @@ function ResultRow({ m, favs }: { m: Match; favs: Set<number> }) {
         ) : (
           <div className="tabular font-bold text-slate-500">{fmtTime(m.kickoff)}</div>
         )}
-        {isLive && <div dir="ltr" className="tabular text-[11px] font-bold text-red-600">{m.minute ?? 'חי'}</div>}
+        {isLive && <div dir="ltr" className="tabular text-[0.6875rem] font-bold text-red-600">{m.minute ?? 'חי'}</div>}
       </div>
       <Side name={m.away.name} logo={m.away.logo} star={favs.has(m.away.id)} bold={win === -1} end />
     </li>
