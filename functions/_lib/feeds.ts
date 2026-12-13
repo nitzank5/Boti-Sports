@@ -43,7 +43,7 @@ const memos = new Map<string, { expires: number; promise: Promise<unknown> }>();
 function sharedCopy<T>(ctx: Ctx, name: string, load: () => Promise<T>): Promise<T> {
   const hit = memos.get(name);
   if (hit && hit.expires > Date.now()) return hit.promise as Promise<T>;
-  const key = `https://sport-il.internal/v2/${name}`;
+  const key = `https://sport-il.internal/v3/${name}`;
   const promise = (async () => {
     try {
       const cached = await caches.default.match(key);

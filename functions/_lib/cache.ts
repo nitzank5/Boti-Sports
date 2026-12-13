@@ -10,7 +10,7 @@ const memory = new Map<string, { expires: number; body: string }>();
 
 // Bump when a cached shape or source changes, so new code never reads copies saved by old code
 // (preview and production deployments share the Cache API).
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 
 function cacheKey(key: string) {
   return new Request(`https://sport-il.internal/${CACHE_VERSION}/${encodeURIComponent(key)}`);
