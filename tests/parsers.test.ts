@@ -352,3 +352,76 @@ describe('broadcasts: only my teams', () => {
     expect(mentionsAnyTeam('פרמייר ליג: ארסנל - צ\'לסי', mine)).toBe(false);
   });
 });
+
+describe('Walla TV', () => {
+  it('reads match broadcasts, skips other sports and short recaps', async () => {
+    const { parseWalla } = await import('../functions/_lib/sources/walla');
+    const items = parseWalla(fx('walla-2026-12-14.html'));
+    expect(items.length).toBeGreaterThan(20);
+    expect(items.every((b) => b.football && isIso(b.start) && b.event.includes(' - '))).toBe(true);
+    const haifa = items.find((b) => b.event === 'הפועל חיפה - הפועל באר שבע' && b.start.startsWith('2026-12-14T17:40'))!;
+    expect(haifa.channel.name).toBe('ספורט 2');
+    expect(haifa.competition).toBe('ליגת ווינר');
+    expect(items.some((b) => b.event.includes('יובנטוס') && b.event.includes('באר שבע'))).toBe(false); // 15-min recap
+    expect(items.some((b) => /בולס|רוקטס/.test(b.event))).toBe(false); // NBA
+    expect(items.some((b) => b.channel.name === 'ספורט 3')).toBe(true); // "SPORT 3 HD" renamed
+  });
+  it('drops broadcasts of an older round of the same competition', async () => {
+    const { dropOldRounds } = await import('../functions/_lib/sources/walla');
+    const w = (event: string, competition: string, round?: number) =>
+      ({ id: 0, title: event, competition, event, start: '2026-12-13T10:00:00.000Z', day: '2026-12-13', channel: { name: 'ONE 2', logo: null }, football: true, round });
+    const out = dropOldRounds([w('א - ב', 'ליגה איטלקית', 15), w('ג - ד', 'ליגה איטלקית', 14), w('ה - ו', 'ליגה דנית', 17), w('ז - ח', 'ליגה איטלקית')]);
+    expect(out.map((b) => b.event)).toEqual(['א - ב', 'ה - ו', 'ז - ח']);
+    expect('round' in out[0]).toBe(false);
+  });
+  it('event and competition text', async () => {
+    const { wallaEvent, wallaCompetition } = await import('../functions/_lib/sources/walla');
+    expect(wallaEvent('כדורגל. ליברפול - לידס, הליגה האנגלית, מחזור 15.')).toBe('ליברפול - לידס');
+    expect(wallaEvent('ליגה ספרדית 2026/27, מחזור 16: מלאגה מארחת את ברצלונה.')).toBe('מלאגה - ברצלונה');
+    expect(wallaEvent('כדורגל. בית"ר ירושלים נגד הפועל תל אביב, ליגת ווינר.')).toBe('בית"ר ירושלים - הפועל תל אביב');
+    expect(wallaEvent('כדורגל. מגזין ליגת האלופות, עונת 2026/27')).toBeNull();
+    expect(wallaCompetition('ל. אנגלית 26/27')).toBe('ליגה אנגלית');
+    expect(wallaCompetition('ל. איטלקית 2026/27')).toBe('ליגה איטלקית');
+  });
+});
+
+describe('merging TV schedules', () => {
+  const b = (start: string, channel: string, event: string, competition = '') => ({
+    id: 0, title: event, competition, event, start, day: start.slice(0, 10), channel: { name: channel, logo: null as string | null }, football: true,
+  });
+  it('first airings only: replays dropped, a simultaneous second channel kept', async () => {
+    const { firstAirings } = await import('../functions/_lib/tv');
+    const out = firstAirings([
+      b('2026-12-13T14:00:00Z', 'ספורט 1', "ארסנל - בורנמות'"),
+      b('2026-12-13T14:05:00Z', 'ספורט 4', 'ארסנל - בורנמות'),
+      b('2026-12-13T20:00:00Z', 'ספורט 2', 'ארסנל - בורנמות'),
+      b('2026-12-14T06:00:00Z', 'ספורט 2', 'ארסנל - בורנמות'),
+    ]);
+    expect(out.map((x) => x.channel.name)).toEqual(['ספורט 1', 'ספורט 4']);
+  });
+  it('base wins; a twin lends its competition; extras only on channels the base lacks', async () => {
+    const { mergeSchedules } = await import('../functions/_lib/tv');
+    const base = [
+      { ...b('2026-12-14T18:00:00Z', 'ספורט 2', 'הפועל חיפה - הפועל באר שבע'), channel: { name: 'ספורט 2', logo: 'https://x/s2.png' } },
+      b('2026-12-14T20:00:00Z', 'ספורט 1', 'האל - טוטנהאם'),
+      b('2026-12-13T15:15:00Z', 'ONE', 'דפורטיבו לה קורוניה - אתלטיק בילבאו'),
+    ];
+    const extra = [
+      b('2026-12-14T17:40:00Z', 'ספורט 2', 'הפועל חיפה - הפועל באר שבע', 'ליגת ווינר'),
+      b('2026-12-14T19:45:00Z', 'ספורט 4', 'האל סיטי - טוטנהאם', 'צמפיונשיפ'),
+      b('2026-12-13T15:09:00Z', 'ONE', 'דפורטיבו אה קורוניה - אתלטיק בילבאו', 'ליגה ספרדית'),
+      b('2026-12-14T19:00:00Z', 'ספורט 2', 'נאפולי - מילאן', 'ליגה איטלקית'), // replay on a base channel
+      b('2026-12-14T19:00:00Z', 'ONE 2', 'מידטיילנד - סילקבורג', 'ליגה דנית'), // channel the base lacks
+      b('2026-12-13T16:55:00Z', 'ONE', 'אייאקס - קמבור', 'ליגה הולנדית'), // same channel and slot as below
+    ];
+    base.push(b('2026-12-13T17:00:00Z', 'ONE', 'איאקס - קאמבור'));
+    const out = mergeSchedules(base, extra);
+    expect(out.map((x) => x.event)).not.toContain('נאפולי - מילאן');
+    expect(out.find((x) => x.event === 'מידטיילנד - סילקבורג')?.channel.name).toBe('ONE 2');
+    expect(out.find((x) => x.event === 'איאקס - קאמבור')!.competition).toBe('ליגה הולנדית');
+    expect(out).toHaveLength(5);
+    expect(out.find((x) => x.event.startsWith('הפועל חיפה'))!.competition).toBe('ליגת ווינר');
+    expect(out.find((x) => x.event.startsWith('האל'))!.channel.name).toBe('ספורט 1');
+    expect(base[0].competition).toBe(''); // inputs untouched
+  });
+});

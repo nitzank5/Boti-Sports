@@ -11,6 +11,6 @@ export const onRequestGet: PagesFunction = (ctx) =>
     return {
       updatedAt: new Date().toISOString(),
       items: tv.items.filter((b) => b.day >= today),
-      sources: [tv.status],
+      sources: tv.sources,
     };
   });

@@ -4,8 +4,10 @@ import { LEAGUES } from '../../shared/types';
 import { fromSource, type SourceResult } from './cache';
 import { fetchOneLeague, type OneLeague } from './sources/one-league';
 import { fetchTelesport } from './sources/telesport';
+import { dropOldRounds, fetchWallaDay, type WallaBroadcast } from './sources/walla';
+import { firstAirings, mergeSchedules } from './tv';
 import { fetchOneMatchLive, type LiveState } from './sources/one-match';
-import { addDays } from './time';
+import { addDays, jerusalemDate } from './time';
 
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 
@@ -30,39 +32,58 @@ export function loadLeague(ctx: Ctx, league: LeagueKey): Promise<SourceResult<On
   });
 }
 
-// The schedule page is ~500 KB and covers ~5 days, so one copy serves everyone for 15 minutes
-// (in memory, plus the Cache API so other isolates share it).
+// TV schedule = Telesport (base) + Walla (competition names, extra live broadcasts).
+// Both pages are large (~500 KB / ~270 KB per day), so one parsed copy serves everyone for
+// TV_TTL_S (in memory, plus the Cache API so other isolates share it).
 const TV_TTL_S = 900;
-const TV_CACHE_KEY = 'https://sport-il.internal/v2/telesport-tv';
-let tvMemo: { expires: number; promise: Promise<Broadcast[]> } | null = null;
+const WALLA_DAYS_BACK = 1; // yesterday's live airings expose today's replays
+const WALLA_DAYS_AHEAD = 4;
+const memos = new Map<string, { expires: number; promise: Promise<unknown> }>();
 
-function telesportSchedule(ctx: Ctx): Promise<Broadcast[]> {
-  if (tvMemo && tvMemo.expires > Date.now()) return tvMemo.promise;
+function sharedCopy<T>(ctx: Ctx, name: string, load: () => Promise<T>): Promise<T> {
+  const hit = memos.get(name);
+  if (hit && hit.expires > Date.now()) return hit.promise as Promise<T>;
+  const key = `https://sport-il.internal/v2/${name}`;
   const promise = (async () => {
     try {
-      const hit = await caches.default.match(TV_CACHE_KEY);
-      if (hit) return (await hit.json()) as Broadcast[];
+      const cached = await caches.default.match(key);
+      if (cached) return (await cached.json()) as T;
     } catch {
       /* Cache API unavailable */
     }
-    const items = await fetchTelesport();
+    const items = await load();
     const copy = new Response(JSON.stringify(items), { headers: { 'Cache-Control': `public, max-age=${TV_TTL_S}`, 'Content-Type': 'application/json' } });
-    ctx.waitUntil(caches.default.put(TV_CACHE_KEY, copy).catch(() => {}));
+    ctx.waitUntil(caches.default.put(key, copy).catch(() => {}));
     return items;
   })();
-  tvMemo = { expires: Date.now() + TV_TTL_S * 1000, promise };
-  promise.catch(() => (tvMemo = null));
+  memos.set(name, { expires: Date.now() + TV_TTL_S * 1000, promise });
+  promise.catch(() => memos.delete(name));
   return promise;
 }
 
-/** TV schedule for `days` days starting at `fromYmd`, sorted. */
+/** Walla, yesterday to +4 days, as listed (replays included). Days that fail are skipped;
+ *  all failing is an error. */
+async function wallaSchedule(): Promise<WallaBroadcast[]> {
+  const today = jerusalemDate();
+  const days = Array.from({ length: WALLA_DAYS_BACK + WALLA_DAYS_AHEAD + 1 }, (_, i) => addDays(today, i - WALLA_DAYS_BACK));
+  const results = await Promise.allSettled(days.map(fetchWallaDay));
+  const ok = results.filter((r): r is PromiseFulfilledResult<WallaBroadcast[]> => r.status === 'fulfilled');
+  if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason;
+  return ok.flatMap((r) => r.value);
+}
+
+/** TV schedule for `days` days starting at `fromYmd`, sorted, with one status per source. */
 export async function loadTv(ctx: Ctx, fromYmd: string, days: number) {
   const ymds = new Set(Array.from({ length: days }, (_, i) => addDays(fromYmd, i)));
-  const res = await fromSource(ctx, 'telesport-tv', 'טלספורט · לוח שידורים', () => telesportSchedule(ctx), {
-    softTimeoutMs: 3000,
-    freshEnoughMs: () => 6 * 3600_000, // a schedule rarely changes within hours
-  });
-  return { items: (res.data ?? []).filter((b) => ymds.has(b.day)), status: res.status };
+  const opts = { softTimeoutMs: 3000, freshEnoughMs: () => 6 * 3600_000 }; // schedules rarely change within hours
+  const [tele, walla] = await Promise.all([
+    fromSource(ctx, 'telesport-tv', 'טלספורט · לוח שידורים', () => sharedCopy(ctx, 'telesport-tv', fetchTelesport), opts),
+    fromSource(ctx, 'walla-tv', 'וואלה · לוח שידורים', () => sharedCopy(ctx, 'walla-tv-raw', wallaSchedule), opts),
+  ]);
+  // Every Walla listing may lend a competition name; only first airings of the current round may be added.
+  const all = walla.data ?? [];
+  const merged = mergeSchedules(tele.data ?? [], all, firstAirings(dropOldRounds(all)));
+  return { items: merged.filter((b) => ymds.has(b.day)), sources: [tele.status, walla.status] };
 }
 
 // ---- Live correction -------------------------------------------------------

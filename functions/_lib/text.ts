@@ -29,3 +29,13 @@ export function toText(html: string | null | undefined): string {
 export function truncate(s: string, max: number): string {
   return s.length <= max ? s : s.slice(0, max - 1).trimEnd() + '…';
 }
+
+/** Stable 32-bit numeric id from a string (FNV-1a), for sources without ids. */
+export function hashId(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}

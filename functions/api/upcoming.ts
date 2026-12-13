@@ -29,5 +29,5 @@ export const onRequestGet: PagesFunction = (ctx) =>
       }
     }
     matches.sort((a, b) => a.kickoff.localeCompare(b.kickoff));
-    return { updatedAt: new Date().toISOString(), matches, sources: [...leagues.map((r) => r.status), tv.status] };
+    return { updatedAt: new Date().toISOString(), matches, sources: [...leagues.map((r) => r.status), ...tv.sources] };
   });

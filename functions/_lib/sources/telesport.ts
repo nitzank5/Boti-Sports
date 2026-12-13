@@ -6,22 +6,13 @@
 // No competition name per broadcast. Replaced ONE's schedule, which went nearly empty in Dec 2026.
 import type { Broadcast } from '../../../shared/types';
 import { fetchText } from '../http';
+import { hashId } from '../text';
 
 interface RawItem {
   media_name?: string; media_image?: string; branch_id?: number; title?: string; dateKey?: string; timestamp?: number;
 }
 
 const FOOTBALL_BRANCH = 1;
-
-/** Stable numeric id from the broadcast's identity (the source has none: tv_id is 0). */
-function hashId(s: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
 
 /** The text of all self.__next_f.push([1, "..."]) chunks, unescaped and joined. */
 function nextPayload(html: string): string {

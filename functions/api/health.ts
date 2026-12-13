@@ -5,6 +5,7 @@ import { fetchOneLeague } from '../_lib/sources/one-league';
 import { fetchOneTeam } from '../_lib/sources/one-team';
 import { fetchOneNews } from '../_lib/sources/one-news';
 import { fetchTelesport } from '../_lib/sources/telesport';
+import { fetchWallaDay } from '../_lib/sources/walla';
 import { fetchSport1, fetchSport1Opening } from '../_lib/sources/sport1';
 import { fetchHaaretz } from '../_lib/sources/haaretz';
 import { fetchYnet } from '../_lib/sources/ynet';
@@ -13,6 +14,7 @@ import { addDays, jerusalemDate } from '../_lib/time';
 export const onRequestGet: PagesFunction = async () => {
   const checks: Record<string, () => Promise<number>> = {
     // Football broadcasts over 3 days: a nearly empty schedule (it happened at ONE) counts as broken.
+    'walla tv (football matches, tomorrow)': async () => (await fetchWallaDay(addDays(jerusalemDate(), 1))).length,
     'telesport tv (football, 3 days)': async () => {
       const days = new Set([0, 1, 2].map((i) => addDays(jerusalemDate(), i)));
       return (await fetchTelesport()).filter((b) => b.football && days.has(b.day)).length;
