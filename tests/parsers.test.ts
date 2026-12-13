@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseOneLeague } from '../functions/_lib/sources/one-league';
-import { isFootball, parseOneTv } from '../functions/_lib/sources/one-tv';
+import { parseTelesport } from '../functions/_lib/sources/telesport';
 import { parseOneNews } from '../functions/_lib/sources/one-news';
 import { parseSport1 } from '../functions/_lib/sources/sport1';
 import { currentRound, roundOrder } from '../shared/rounds';
@@ -57,19 +57,23 @@ describe('ONE league', () => {
   });
 });
 
-describe('ONE TV', () => {
-  const items = parseOneTv(JSON.parse(fx('one-tv.json')));
-  it('parses items', () => {
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((b) => isIso(b.start) && b.channel.name)).toBe(true);
+describe('Telesport TV', () => {
+  const items = parseTelesport(fx('telesport.html'));
+  it('reads the schedule from the page payload', () => {
+    expect(items.length).toBeGreaterThan(100);
+    expect(items.every((b) => isIso(b.start) && b.channel.name && /^\d{4}-\d{2}-\d{2}$/.test(b.day))).toBe(true);
+    expect(new Set(items.map((b) => b.id)).size).toBe(items.length);
   });
-  it('classifies football', () => {
-    expect(isFootball('ליגת האלופות: ברצלונה - מנצ\'סטר סיטי')).toBe(true);
-    expect(isFootball('ליגת העל Winner: בני סכנין - הפועל ת"א')).toBe(true);
-    expect(isFootball('ליגת ווינר סל: הפועל אילת - הפועל ת"א')).toBe(false);
-    expect(isFootball('ליגת האלופות של פיב"א: סלביה פראג - בילבאו באסקט')).toBe(false);
-    expect(isFootball('יורוליג: הפועל ת"א - ליון וילרבאן')).toBe(false);
-    expect(isFootball('ישיר! שיחת היום')).toBe(false);
+  it('uses the real time and the source\'s sport tag', () => {
+    const arsenal = items.find((b) => b.title.startsWith('ארסנל - בורנמות'))!;
+    expect(arsenal.start).toBe('2026-12-13T14:00:00.000Z'); // 16:00 in Israel
+    expect(arsenal.day).toBe('2026-12-13');
+    expect(arsenal.channel.name).toBe('ספורט 1');
+    expect(arsenal.football).toBe(true);
+    expect(items.some((b) => !b.football && b.title.includes('מיאמי היט'))).toBe(true);
+  });
+  it('fails loudly on a page without a schedule', () => {
+    expect(() => parseTelesport('<html></html>')).toThrow();
   });
 });
 

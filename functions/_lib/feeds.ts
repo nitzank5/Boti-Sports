@@ -3,7 +3,7 @@ import type { Broadcast, LeagueKey, Match } from '../../shared/types';
 import { LEAGUES } from '../../shared/types';
 import { fromSource, type SourceResult } from './cache';
 import { fetchOneLeague, type OneLeague } from './sources/one-league';
-import { fetchOneTvDay } from './sources/one-tv';
+import { fetchTelesport } from './sources/telesport';
 import { fetchOneMatchLive, type LiveState } from './sources/one-match';
 import { addDays } from './time';
 
@@ -30,18 +30,39 @@ export function loadLeague(ctx: Ctx, league: LeagueKey): Promise<SourceResult<On
   });
 }
 
-/** TV schedule for `days` days starting at `fromYmd`. Merged, de-duplicated, sorted. */
+// The schedule page is ~500 KB and covers ~5 days, so one copy serves everyone for 15 minutes
+// (in memory, plus the Cache API so other isolates share it).
+const TV_TTL_S = 900;
+const TV_CACHE_KEY = 'https://sport-il.internal/v2/telesport-tv';
+let tvMemo: { expires: number; promise: Promise<Broadcast[]> } | null = null;
+
+function telesportSchedule(ctx: Ctx): Promise<Broadcast[]> {
+  if (tvMemo && tvMemo.expires > Date.now()) return tvMemo.promise;
+  const promise = (async () => {
+    try {
+      const hit = await caches.default.match(TV_CACHE_KEY);
+      if (hit) return (await hit.json()) as Broadcast[];
+    } catch {
+      /* Cache API unavailable */
+    }
+    const items = await fetchTelesport();
+    const copy = new Response(JSON.stringify(items), { headers: { 'Cache-Control': `public, max-age=${TV_TTL_S}`, 'Content-Type': 'application/json' } });
+    ctx.waitUntil(caches.default.put(TV_CACHE_KEY, copy).catch(() => {}));
+    return items;
+  })();
+  tvMemo = { expires: Date.now() + TV_TTL_S * 1000, promise };
+  promise.catch(() => (tvMemo = null));
+  return promise;
+}
+
+/** TV schedule for `days` days starting at `fromYmd`, sorted. */
 export async function loadTv(ctx: Ctx, fromYmd: string, days: number) {
-  const ymds = Array.from({ length: days }, (_, i) => addDays(fromYmd, i));
-  const results = await Promise.all(ymds.map((d) => fromSource(ctx, `one-tv:${d}`, 'ONE · לוח שידורים', () => fetchOneTvDay(d))));
-  const byId = new Map<number, Broadcast>();
-  for (const r of results) for (const b of r.data ?? []) byId.set(b.id, b);
-  const items = [...byId.values()].sort((a, b) => a.start.localeCompare(b.start));
-  const failed = results.filter((r) => !r.status.ok);
-  const status = failed.length === 0
-    ? results[0].status
-    : { label: 'ONE · לוח שידורים', ok: false, stale: failed.every((r) => r.status.stale), error: `${failed.length}/${results.length} ימים נכשלו: ${failed[0].status.error}` };
-  return { items, status };
+  const ymds = new Set(Array.from({ length: days }, (_, i) => addDays(fromYmd, i)));
+  const res = await fromSource(ctx, 'telesport-tv', 'טלספורט · לוח שידורים', () => telesportSchedule(ctx), {
+    softTimeoutMs: 3000,
+    freshEnoughMs: () => 6 * 3600_000, // a schedule rarely changes within hours
+  });
+  return { items: (res.data ?? []).filter((b) => ymds.has(b.day)), status: res.status };
 }
 
 // ---- Live correction -------------------------------------------------------

@@ -16,7 +16,7 @@
 | משחקים, תוצאות חיות ודקה, טבלאות | ONE `https://www.one.co.il/api/league/{1,5,14}` | `functions/_lib/sources/one-league.ts` |
 | משחק: תוצאה חיה, אירועים והרכבים | ONE `https://www.one.co.il/api/matches/{id}` | `functions/_lib/sources/one-match.ts` |
 | סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
-| לוח שידורים | ONE `https://www.one.co.il/api/tv-schedule/DD-MM-YYYY` | `functions/_lib/sources/one-tv.ts` |
+| לוח שידורים | טלספורט, הדף הציבורי `https://www.telesport.co.il/broadcasts` (ה-JSON שמוטמע בדף). `robots.txt` שלהם חוסם את `/api/`, ולכן לא משתמשים בו | `functions/_lib/sources/telesport.ts` |
 | חדשות ONE | `https://api.one.co.il/JSON/v6/Articles/League/{1,5,14}` | `functions/_lib/sources/one-news.ts` |
 | חדשות ספורט 1 | WordPress REST של `sport1.maariv.co.il` (קטגוריות 1190/1196/1200) | `functions/_lib/sources/sport1.ts` |
 | חדשות ynet | RSS `https://www.ynet.co.il/Integration/StoryRss3.xml` (מסווג לפי ליגה) | `functions/_lib/sources/ynet.ts` |
@@ -28,7 +28,8 @@
 - שעות ב-ONE מגיעות בשעון ישראל ללא אזור זמן.
 - הארץ: פיד הספורט הייעודי (`/srv/sport`) מחזיק רק כ-10 כתבות, ולכן קוראים את פיד כל הכתבות ומסננים לפי `/sport/`. חלק מהכתבות לבעלי מנוי בלבד (`.premium` בכתובת).
 - וואלה וספורט 5 הוסרו: וואלה חזר על הכתבות של ספורט 1.
-- ONE מפרסם לוח שידורים לכ-5 ימים קדימה בלבד.
+- טלספורט מפרסמים לוח שידורים לכ-5 ימים קדימה בלבד, בלי שם המסגרת (ליגה) לכל שידור. הדף שוקל כ-500KB, ולכן נשמר עותק אחד ל-15 דקות.
+- עד דצמבר 2026 לוח השידורים הגיע מ-ONE, שהפסיקו לפרסם אותו.
 - ESPN הפסיק לכסות את ליגת העל במאי 2025, ולכן כל נתוני המשחקים מגיעים מ-ONE.
 
 ## API
@@ -149,6 +150,6 @@ npx wrangler d1 time-travel restore boti-sports --timestamp=2026-12-13T08:00:00Z
 npm run teams
 ```
 
-- **מה הסקריפט עושה:** שולף את הקבוצות משלוש הליגות ב-ONE, ולומד כינויים מלוח השידורים של 45 הימים האחרונים.
+- **מה הסקריפט עושה:** שולף את הקבוצות משלוש הליגות ב-ONE. בעבר הוא גם למד כינויים מלוח השידורים של ONE, אבל ONE הפסיקו לפרסם אותו. כינוי שחסר (משחק בלי ערוץ למרות שמשודר) מוסיפים ידנית, למשל `האל` ל`האל סיטי`.
 - **כינויים ידניים:** אפשר להוסיף ל-`aliases`, והם נשמרים בהרצה הבאה.
 - **שימושים:** התאמת ערוצים, וסיווג כתבות ynet והארץ לפי ליגה.

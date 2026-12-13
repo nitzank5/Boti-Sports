@@ -4,7 +4,7 @@ import { LEAGUE_KEYS } from '../../shared/types';
 import { fetchOneLeague } from '../_lib/sources/one-league';
 import { fetchOneTeam } from '../_lib/sources/one-team';
 import { fetchOneNews } from '../_lib/sources/one-news';
-import { fetchOneTvDay } from '../_lib/sources/one-tv';
+import { fetchTelesport } from '../_lib/sources/telesport';
 import { fetchSport1, fetchSport1Opening } from '../_lib/sources/sport1';
 import { fetchHaaretz } from '../_lib/sources/haaretz';
 import { fetchYnet } from '../_lib/sources/ynet';
@@ -12,10 +12,10 @@ import { addDays, jerusalemDate } from '../_lib/time';
 
 export const onRequestGet: PagesFunction = async () => {
   const checks: Record<string, () => Promise<number>> = {
-    // Football broadcasts over 3 days: a nearly empty schedule (it happens at ONE) counts as broken.
-    'one-tv (football, 3 days)': async () => {
-      const days = await Promise.all([0, 1, 2].map((i) => fetchOneTvDay(addDays(jerusalemDate(), i))));
-      return days.flat().filter((b) => b.football).length;
+    // Football broadcasts over 3 days: a nearly empty schedule (it happened at ONE) counts as broken.
+    'telesport tv (football, 3 days)': async () => {
+      const days = new Set([0, 1, 2].map((i) => addDays(jerusalemDate(), i)));
+      return (await fetchTelesport()).filter((b) => b.football && days.has(b.day)).length;
     },
     'ynet': async () => (await fetchYnet()).length,
     'haaretz': async () => (await fetchHaaretz()).length,

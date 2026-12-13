@@ -8,8 +8,12 @@ import type { SourceStatus } from '../../shared/types';
 const LAST_GOOD_TTL = 2 * 24 * 3600;
 const memory = new Map<string, { expires: number; body: string }>();
 
+// Bump when a cached shape or source changes, so new code never reads copies saved by old code
+// (preview and production deployments share the Cache API).
+const CACHE_VERSION = 'v2';
+
 function cacheKey(key: string) {
-  return new Request(`https://sport-il.internal/${encodeURIComponent(key)}`);
+  return new Request(`https://sport-il.internal/${CACHE_VERSION}/${encodeURIComponent(key)}`);
 }
 
 async function getCached(key: string): Promise<string | null> {

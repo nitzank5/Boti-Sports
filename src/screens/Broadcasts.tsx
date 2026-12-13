@@ -83,7 +83,7 @@ export default function Broadcasts() {
         </section>
       ))}
       {data && items.length > 0 && (
-        <p className="py-2 text-center text-xs text-slate-400">ONE מפרסם לוח שידורים לכ-5 ימים קדימה</p>
+        <p className="py-2 text-center text-xs text-slate-400">לוח השידורים מטלספורט, כ-5 ימים קדימה</p>
       )}
     </>
   );
