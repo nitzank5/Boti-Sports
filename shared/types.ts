@@ -30,6 +30,8 @@ export interface ApiEnvelope {
 export interface MatchTeam {
   id: number;
   name: string;
+  /** ONE's short name ("מנ. סיטי"), only when shorter than name. */
+  short?: string;
   logo: string | null;
   score: number | null;
 }
@@ -52,7 +54,7 @@ export interface Match {
 }
 
 export interface TodayResponse extends ApiEnvelope {
-  date: string; // YYYY-MM-DD, Asia/Jerusalem
+  date: string; // YYYY-MM-DD, Asia/Jerusalem (the day asked for, today by default)
   matches: Match[];
   /** false if the TV schedule could not be loaded: channels are unknown, so don't filter by them. */
   tvAvailable: boolean;
@@ -110,6 +112,7 @@ export interface LeaderEntry {
   name: string;
   team: string;
   teamLogo: string | null;
+  photo: string | null;
   count: number;
 }
 
@@ -209,3 +212,6 @@ export interface MatchDetailResponse extends ApiEnvelope {
   lineups: { home: LineupPlayer[]; away: LineupPlayer[] };
   events: MatchEvent[]; // in match order
 }
+
+/** Days the date strip of the matches screen can show, relative to today. */
+export const DAY_RANGE = { back: 3, ahead: 7 } as const;

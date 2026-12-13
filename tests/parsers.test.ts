@@ -317,7 +317,7 @@ describe('league leaderboards', () => {
     const l = parseOneLeague({ ...base, statistics: { topScorers: [
       { id: 1, name: 'דור פרץ', teamName: 'מכבי ת"א', count: 12 }, { id: 2, name: '', count: 3 }, { id: 3, name: 'ב', count: 0 },
     ] } } as never, 'isr');
-    expect(l.scorers).toEqual([{ playerId: 1, name: 'דור פרץ', team: 'מכבי ת"א', teamLogo: null, count: 12 }]);
+    expect(l.scorers).toEqual([{ playerId: 1, name: 'דור פרץ', team: 'מכבי ת"א', teamLogo: null, photo: null, count: 12 }]);
     expect(l.assists).toEqual([]);
     expect(parseOneLeague(base as never, 'isr').scorers).toEqual([]);
   });
@@ -423,5 +423,17 @@ describe('merging TV schedules', () => {
     expect(out.find((x) => x.event.startsWith('הפועל חיפה'))!.competition).toBe('ליגת ווינר');
     expect(out.find((x) => x.event.startsWith('האל'))!.channel.name).toBe('ספורט 1');
     expect(base[0].competition).toBe(''); // inputs untouched
+  });
+});
+
+describe('today date parameter', async () => {
+  const { pickDay } = await import('../functions/api/today');
+  it('accepts days in range, falls back to today otherwise', () => {
+    expect(pickDay(null, '2026-12-13')).toBe('2026-12-13');
+    expect(pickDay('2026-12-10', '2026-12-13')).toBe('2026-12-10');
+    expect(pickDay('2026-12-20', '2026-12-13')).toBe('2026-12-20');
+    expect(pickDay('2026-12-09', '2026-12-13')).toBe('2026-12-13');
+    expect(pickDay('2026-12-21', '2026-12-13')).toBe('2026-12-13');
+    expect(pickDay('junk', '2026-12-13')).toBe('2026-12-13');
   });
 });

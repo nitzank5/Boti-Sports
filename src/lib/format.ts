@@ -37,3 +37,29 @@ const shortDayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 's
 export const fmtShortDate = (iso: string) =>
   shortDayFmt.formatToParts(new Date(iso)).filter((p) => p.type !== 'literal' || p.value === '.').map((p) =>
     p.type === 'weekday' ? `${p.value.replace(/^יום /, '')} ` : p.value).join('');
+
+/** ymd + n days (calendar arithmetic, no time zone involved). */
+export function addYmd(ymd: string, n: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+const shortWeekdayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'UTC', weekday: 'short' });
+/** Date strip label: "אתמול" / "היום" / "מחר" / ["ה׳", "17.12"] */
+export function dayChip(ymd: string, today: string): { top: string; bottom: string } {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const date = `${d}.${m}`;
+  const rel: Record<string, string> = { [addYmd(today, -1)]: 'אתמול', [today]: 'היום', [addYmd(today, 1)]: 'מחר' };
+  const wd = shortWeekdayFmt.format(new Date(Date.UTC(y, m - 1, d))).replace(/^יום /, '');
+  return { top: rel[ymd] ?? wd, bottom: date };
+}
+
+/** "בעוד 45 דק'" / "בעוד 3 שע'" — only within a day; null otherwise. */
+export function fmtCountdown(iso: string, now = Date.now()): string | null {
+  const min = Math.round((Date.parse(iso) - now) / 60000);
+  if (min <= 0 || min >= 24 * 60) return null;
+  if (min < 60) return `בעוד ${min} דק'`;
+  const h = Math.floor(min / 60);
+  const rest = min % 60;
+  return h === 1 && rest < 10 ? 'בעוד שעה' : rest >= 30 && h < 6 ? `בעוד ${h}.5 שע'` : `בעוד ${h} שע'`;
+}

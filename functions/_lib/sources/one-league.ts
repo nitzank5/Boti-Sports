@@ -27,7 +27,7 @@ interface RawLeague {
   matches?: Record<string, RawMatch[]>;
   statistics?: { topScorers?: RawLeader[]; topAssists?: RawLeader[] };
 }
-interface RawLeader { id: number; name: string; teamName?: string; teamLogo?: string; count: number }
+interface RawLeader { id: number; name: string; image?: string; teamName?: string; teamLogo?: string; count: number }
 
 export interface OneLeague {
   season: string | null;
@@ -44,7 +44,7 @@ function leaders(list: RawLeader[] | undefined): LeaderEntry[] {
   if (!Array.isArray(list)) return [];
   return list
     .filter((p) => p && p.id && p.name && typeof p.count === 'number' && p.count > 0)
-    .map((p) => ({ playerId: p.id, name: clean(p.name), team: clean(p.teamName), teamLogo: p.teamLogo || null, count: p.count }))
+    .map((p) => ({ playerId: p.id, name: clean(p.name), team: clean(p.teamName), teamLogo: p.teamLogo || null, photo: /^https:\/\//.test(p.image ?? '') ? p.image! : null, count: p.count }))
     .sort((a, b) => b.count - a.count);
 }
 
@@ -55,6 +55,11 @@ const ZONE_HE: Record<string, string> = {
   'Champions League league stage': 'שלב הליגה של ליגת האלופות', 'Europa League league stage': 'שלב הליגה של הליגה האירופית',
 };
 const zoneName = (z: string | null | undefined) => (z ? ZONE_HE[z.trim()] ?? z.trim() : null);
+/** ONE's short name, kept only when it is actually shorter. */
+const shortOf = (t: RawTeam) => {
+  const s = clean(t.shortName);
+  return s && s.length < clean(t.name).length ? { short: s } : {};
+};
 const score = (n: number | undefined) => (typeof n === 'number' && n >= 0 ? n : null);
 
 export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
@@ -82,8 +87,8 @@ export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
         kickoff,
         status,
         minute,
-        home: { id: m.homeTeam.id, name: clean(m.homeTeam.name), logo: m.homeTeam.logo ?? null, score: hs },
-        away: { id: m.awayTeam.id, name: clean(m.awayTeam.name), logo: m.awayTeam.logo ?? null, score: as },
+        home: { id: m.homeTeam.id, name: clean(m.homeTeam.name), ...shortOf(m.homeTeam), logo: m.homeTeam.logo ?? null, score: hs },
+        away: { id: m.awayTeam.id, name: clean(m.awayTeam.name), ...shortOf(m.awayTeam), logo: m.awayTeam.logo ?? null, score: as },
       });
     }
   }

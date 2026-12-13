@@ -8,7 +8,7 @@ import { NewsIcon, TableIcon, TodayIcon, TvIcon } from './components/icons';
 import { prefetch } from './lib/api';
 
 const TABS = [
-  { id: 'today', label: 'היום', Icon: TodayIcon },
+  { id: 'today', label: 'משחקים', Icon: TodayIcon },
   { id: 'tv', label: 'שידורים', Icon: TvIcon },
   { id: 'tables', label: 'טבלאות', Icon: TableIcon },
   { id: 'news', label: 'חדשות', Icon: NewsIcon },
@@ -45,13 +45,18 @@ export default function App() {
   }, []);
 
   const go = (id: TabId) => {
+    // Tapping the open tab again scrolls back to the top (as in iOS apps).
+    if (id === tab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     history.replaceState(null, '', `#${id}`);
     setTab(id);
     window.scrollTo(0, 0);
   };
 
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl">
+    <div className="mx-auto min-h-dvh max-w-2xl overflow-x-clip">
       <main className="pt-safe px-3 pb-24">
         <div className="h-3" />
         {tab === 'today' && <Today />}
@@ -59,6 +64,8 @@ export default function App() {
         {tab === 'tables' && <Standings />}
         {tab === 'news' && <News />}
       </main>
+      {/* Covers the status bar area, so sticky bars don't show content scrolling behind the clock. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-20 bg-page" style={{ height: 'env(safe-area-inset-top)' }} />
       <SheetHost />
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl">

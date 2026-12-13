@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { LeaderEntry, LeagueKey, StandingsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
@@ -121,10 +122,13 @@ function Leaders({ title, unit, list }: { title: string; unit: string; list: Lea
           return (
             <li key={p.playerId} className={`flex items-center gap-2 px-3 py-2 text-sm ${shown === 1 ? 'bg-amber-50' : ''}`}>
               <span className="tabular w-6 shrink-0 text-center text-slate-400">{ranks[i] ?? ''}</span>
-              <Logo src={p.teamLogo} size={20} />
+              <Photo src={p.photo} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{p.name}</div>
-                <div className="truncate text-xs text-slate-500">{p.team}</div>
+                <div className="flex items-center gap-1 truncate text-xs text-slate-500">
+                  <Logo src={p.teamLogo} size={14} />
+                  {p.team}
+                </div>
               </div>
               <span className="tabular w-8 text-center text-base font-extrabold">{p.count}</span>
             </li>
@@ -132,5 +136,15 @@ function Leaders({ title, unit, list }: { title: string; unit: string; list: Lea
         })}
       </ol>
     </section>
+  );
+}
+
+/** Round player photo; a plain circle when ONE has none or it fails to load. */
+function Photo({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-slate-100">
+      {src && !failed && <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover object-top" />}
+    </span>
   );
 }
