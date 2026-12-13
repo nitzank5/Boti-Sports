@@ -1,6 +1,7 @@
 import type { LeagueKey, NewsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { startNewsVisit } from '../lib/newsSeen';
 import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
 import { useApi, useNow, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
@@ -15,6 +16,7 @@ export default function News() {
   const [league, setLeague] = useStored<Filter>('news-league', 'all', FILTERS);
   const { data, error, loading, stored, reload } = useApi<NewsResponse>(`/api/news?league=${league}`);
   const now = useNow(60000);
+  const [lastVisit] = useState(() => startNewsVisit());
   const favs = useFavorites();
   const [mine, setMine] = useStored('news-mine', 'off', ['on', 'off'] as const);
   const onlyMine = mine === 'on' && favs.size > 0;
@@ -60,6 +62,9 @@ export default function News() {
               <h3 className="line-clamp-2 font-bold leading-snug">{n.title}</h3>
               {n.summary && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{n.summary}</p>}
               <div className="mt-1 text-xs text-slate-400">
+                {lastVisit && Date.parse(n.publishedAt) > lastVisit && (
+                  <span className="ml-1.5 rounded bg-emerald-600 px-1.5 py-px text-[0.6875rem] font-bold text-white">חדש</span>
+                )}
                 {n.source} · {fmtAgo(n.publishedAt, now)}
                 {league === 'all' && ` · ${n.leagues.map((l) => LEAGUES[l].name).join(', ')}`}
               </div>

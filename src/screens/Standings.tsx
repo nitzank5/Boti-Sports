@@ -1,4 +1,4 @@
-import type { LeagueKey, StandingsResponse } from '../../shared/types';
+import type { LeaderEntry, LeagueKey, StandingsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
 import { useApi, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
@@ -6,20 +6,31 @@ import Rounds from './Rounds';
 import { openTeam } from '../lib/sheets';
 import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
-type View = 'table' | 'rounds';
+type View = 'table' | 'rounds' | 'scorers';
 
 export default function Standings() {
   const [league, setLeague] = useStored<LeagueKey>('table-league', 'isr', LEAGUE_KEYS);
-  const [view, setView] = useStored<View>('table-view', 'table', ['table', 'rounds']);
-  const { data, error, loading, stored, reload } = useApi<StandingsResponse>(view === 'table' ? `/api/standings?league=${league}` : null);
+  const [view, setView] = useStored<View>('table-view', 'table', ['table', 'rounds', 'scorers']);
+  const { data, error, loading, stored, reload } = useApi<StandingsResponse>(view !== 'rounds' ? `/api/standings?league=${league}` : null);
   const favs = useFavorites();
 
   return (
     <>
-      <ScreenHeader title="טבלאות" right={view === 'table' ? <UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} /> : undefined} />
+      <ScreenHeader title="טבלאות" right={view !== 'rounds' ? <UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} /> : undefined} />
       <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />
-      <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'טבלה' }, { value: 'rounds', label: 'מחזורים ותוצאות' }]} />
-      {view === 'rounds' ? <Rounds key={league} league={league} /> : <TableView data={data} error={error} stored={stored} reload={reload} favs={favs} />}
+      <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'טבלה' }, { value: 'rounds', label: 'מחזורים' }, { value: 'scorers', label: 'כובשים' }]} />
+      {view === 'rounds' && <Rounds key={league} league={league} />}
+      {view === 'table' && <TableView data={data} error={error} stored={stored} reload={reload} favs={favs} />}
+      {view === 'scorers' && (
+        <>
+          <SourceNotice sources={stored ? undefined : data?.sources} />
+          {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={8} />)}
+          {data && data.scorers.length === 0 && data.assists.length === 0 && <Empty>הנתונים לא זמינים כרגע</Empty>}
+          {data && data.scorers.length > 0 && <Leaders title="מלך השערים" unit="שערים" list={data.scorers} />}
+          {data && data.assists.length > 0 && <Leaders title="מלך הבישולים" unit="בישולים" list={data.assists} />}
+          {data && data.scorers.length > 0 && <p className="mb-4 text-center text-xs text-slate-400">לפי ONE, במסגרת {LEAGUES[league].name} בלבד</p>}
+        </>
+      )}
     </>
   );
 }
@@ -91,5 +102,35 @@ function TableView({ data, error, stored, reload, favs }: {
         </div>
       )}
     </>
+  );
+}
+
+function Leaders({ title, unit, list }: { title: string; unit: string; list: LeaderEntry[] }) {
+  // Equal counts share a rank: 1, 2, 2, 4 ...
+  const ranks = list.map((p, i) => (i > 0 && list[i - 1].count === p.count ? null : i + 1));
+  let shown = 0;
+  return (
+    <section className="mb-4">
+      <div className="mb-1 flex items-end justify-between">
+        <h2 className="text-sm font-bold text-slate-700">{title}</h2>
+        <span className="text-xs text-slate-500">{unit}</span>
+      </div>
+      <ol className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">
+        {list.map((p, i) => {
+          if (ranks[i] !== null) shown = ranks[i]!;
+          return (
+            <li key={p.playerId} className={`flex items-center gap-2 px-3 py-2 text-sm ${shown === 1 ? 'bg-amber-50' : ''}`}>
+              <span className="tabular w-6 shrink-0 text-center text-slate-400">{ranks[i] ?? ''}</span>
+              <Logo src={p.teamLogo} size={20} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{p.name}</div>
+                <div className="truncate text-xs text-slate-500">{p.team}</div>
+              </div>
+              <span className="tabular w-8 text-center text-base font-extrabold">{p.count}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

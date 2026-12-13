@@ -25,3 +25,6 @@ export function mentionsAnyTeam(text: string, teams: TeamEntry[]): boolean {
   const n = ` ${norm(text)} `;
   return teams.some((t) => searchTerms(t).some((term) => n.includes(term)));
 }
+
+/** Teams in one calendar feed (each costs an upstream call when the feed refreshes). */
+export const MAX_CALENDAR_TEAMS = 8;

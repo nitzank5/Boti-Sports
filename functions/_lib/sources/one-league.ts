@@ -3,7 +3,7 @@
 //   Found in the JS of https://www.one.co.il/Soccer/League/1
 // Times are naive Asia/Jerusalem. Unplayed scores are -1.
 // If ONE changes its format, only this file needs fixing (see README).
-import type { LeagueKey, Match, StandingRow } from '../../../shared/types';
+import type { LeaderEntry, LeagueKey, Match, StandingRow } from '../../../shared/types';
 import { fetchJson } from '../http';
 import { jerusalemLocalToIso } from '../time';
 
@@ -25,7 +25,9 @@ interface RawLeague {
   groups?: { name: string; teams: RawRow[] }[];
   zones?: { name: string; color: string }[];
   matches?: Record<string, RawMatch[]>;
+  statistics?: { topScorers?: RawLeader[]; topAssists?: RawLeader[] };
 }
+interface RawLeader { id: number; name: string; teamName?: string; teamLogo?: string; count: number }
 
 export interface OneLeague {
   season: string | null;
@@ -33,6 +35,17 @@ export interface OneLeague {
   groups: { name: string; rows: StandingRow[] }[];
   zones: { name: string; color: string }[];
   teams: { id: number; name: string; shortName: string }[];
+  scorers: LeaderEntry[];
+  assists: LeaderEntry[];
+}
+
+/** ONE's own leaderboard for the competition (top 10). Missing or odd data -> empty list. */
+function leaders(list: RawLeader[] | undefined): LeaderEntry[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((p) => p && p.id && p.name && typeof p.count === 'number' && p.count > 0)
+    .map((p) => ({ playerId: p.id, name: clean(p.name), team: clean(p.teamName), teamLogo: p.teamLogo || null, count: p.count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -110,6 +123,8 @@ export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
     groups,
     zones: [...zones].map(([name, color]) => ({ name, color })),
     teams: [...teams.values()],
+    scorers: leaders(raw.statistics?.topScorers),
+    assists: leaders(raw.statistics?.topAssists),
   };
 }
 

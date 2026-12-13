@@ -1,5 +1,8 @@
 import type { Broadcast, BroadcastsResponse } from '../../shared/types';
+import { useMemo } from 'react';
+import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
 import { useApi, useStored } from '../lib/api';
+import { useFavorites } from '../lib/favorites';
 import { fmtDay, fmtTime } from '../lib/format';
 import { Empty, LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
@@ -9,10 +12,17 @@ export default function Broadcasts() {
   const { data, error, loading, stored, reload } = useApi<BroadcastsResponse>('/api/broadcasts');
   const [filter, setFilter] = useStored('tv-filter', 'football', FILTERS);
   const now = Date.now();
+  const favs = useFavorites();
+  const [mine, setMine] = useStored('tv-mine', 'off', ['on', 'off'] as const);
+  const onlyMine = mine === 'on' && favs.size > 0;
+  const favTeams = useMemo(() => TEAMS.filter((t) => favs.has(t.id)), [favs]);
 
   // Hide what already ended (assume ~2h), keep the rest grouped by day.
   const items = (data?.items ?? []).filter(
-    (b) => (filter === 'all' || b.football) && Date.parse(b.start) > now - 2 * 3600 * 1000,
+    (b) =>
+      (filter === 'all' || b.football) &&
+      (!onlyMine || mentionsAnyTeam(`${b.event} ${b.title}`, favTeams)) &&
+      Date.parse(b.start) > now - 2 * 3600 * 1000,
   );
   const days = new Map<string, Broadcast[]>();
   for (const b of items) days.set(b.day, [...(days.get(b.day) ?? []), b]);
@@ -29,10 +39,21 @@ export default function Broadcasts() {
           onChange={(e) => setFilter(e.target.checked ? 'football' : 'all')}
         />
       </label>
+      {favs.size > 0 && (
+        <label className="mb-3 flex cursor-pointer items-center justify-between rounded-xl bg-white px-3 py-2.5 shadow-sm">
+          <span className="text-sm font-medium">⭐ רק המשחקים של הקבוצות שלי</span>
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-emerald-600"
+            checked={mine === 'on'}
+            onChange={(e) => setMine(e.target.checked ? 'on' : 'off')}
+          />
+        </label>
+      )}
       {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
       <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={8} />)}
-      {data && items.length === 0 && <Empty>אין שידורים קרובים</Empty>}
+      {data && items.length === 0 && <Empty>{onlyMine ? 'אין שידורים קרובים של הקבוצות שלך' : 'אין שידורים קרובים'}</Empty>}
 
       {[...days].map(([day, list]) => (
         <section key={day} className="mb-4">

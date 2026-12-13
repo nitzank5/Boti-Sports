@@ -14,6 +14,9 @@ export const onRequestGet: PagesFunction = (ctx) => {
       season: res.data?.season ?? null,
       groups: res.data?.groups ?? [],
       zones: res.data?.zones ?? [],
+      // A saved copy from before leaderboards existed has none.
+      scorers: res.data?.scorers ?? [],
+      assists: res.data?.assists ?? [],
       updatedAt: new Date().toISOString(),
       sources: [res.status],
     };

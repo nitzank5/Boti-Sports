@@ -8,11 +8,15 @@ import { fetchOneTvDay } from '../_lib/sources/one-tv';
 import { fetchSport1, fetchSport1Opening } from '../_lib/sources/sport1';
 import { fetchHaaretz } from '../_lib/sources/haaretz';
 import { fetchYnet } from '../_lib/sources/ynet';
-import { jerusalemDate } from '../_lib/time';
+import { addDays, jerusalemDate } from '../_lib/time';
 
 export const onRequestGet: PagesFunction = async () => {
   const checks: Record<string, () => Promise<number>> = {
-    'one-tv (today)': async () => (await fetchOneTvDay(jerusalemDate())).length,
+    // Football broadcasts over 3 days: a nearly empty schedule (it happens at ONE) counts as broken.
+    'one-tv (football, 3 days)': async () => {
+      const days = await Promise.all([0, 1, 2].map((i) => fetchOneTvDay(addDays(jerusalemDate(), i))));
+      return days.flat().filter((b) => b.football).length;
+    },
     'ynet': async () => (await fetchYnet()).length,
     'haaretz': async () => (await fetchHaaretz()).length,
     'sport1 article (opening)': async () => {
@@ -20,9 +24,14 @@ export const onRequestGet: PagesFunction = async () => {
       return first ? (await fetchSport1Opening(Number(first.id.split(':')[1]))).length : 0;
     },
     'one-team (מכבי ת"א squad)': async () => (await fetchOneTeam(3)).squad.length,
+    'one-team (מכבי ת"א matches)': async () => {
+      const t = await fetchOneTeam(3);
+      return t.recent.length + t.upcoming.length;
+    },
   };
   for (const l of LEAGUE_KEYS) {
     checks[`one-league ${l} (matches)`] = async () => (await fetchOneLeague(l)).matches.length;
+    checks[`one-league ${l} (top scorers)`] = async () => (await fetchOneLeague(l)).scorers.length;
     checks[`one-news ${l}`] = async () => (await fetchOneNews(l)).length;
     checks[`sport1 ${l}`] = async () => (await fetchSport1(l)).length;
   }

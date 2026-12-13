@@ -2,7 +2,9 @@
 //   https://www.one.co.il/api/team/{id}   (id = ONE team id, as in data/teams.json)
 //   Found in the page JS of https://www.one.co.il/Soccer/team/10
 // Player stats come per competition in `leagueStats`; we show the team's league.
-import type { Player, PlayerPosition } from '../../../shared/types';
+import type { Player, PlayerPosition, TeamMatch } from '../../../shared/types';
+import { jerusalemLocalToIso } from '../time';
+import { ONE_LEAGUE_IDS } from './one-league';
 import { fetchJson } from '../http';
 
 interface RawStats { appearances?: number; goals?: number; assists?: number; yellowCards?: number; redCards?: number }
@@ -13,10 +15,47 @@ interface RawPlayer extends RawStats {
 interface RawTeam {
   info: { id: string | number; name: string; logo?: string; leagueId?: number; leagueName?: string; coach?: { name?: string } | null };
   squad?: RawPlayer[];
+  recentMatches?: RawTeamMatch[];
+  upcomingMatches?: RawTeamMatch[];
+}
+interface RawSide { id: number; name: string; logo?: string }
+interface RawTeamMatch {
+  id: number; date: string; leagueId?: number; leagueName?: string; homeTeam: RawSide; awayTeam: RawSide;
+  score?: string | null; penaltyScore?: string | null; isLive?: boolean; isStarted?: boolean;
 }
 
 export interface OneTeam {
   id: number; name: string; logo: string | null; league: string | null; coach: string | null; squad: Player[];
+  recent: TeamMatch[]; upcoming: TeamMatch[];
+}
+
+const MAX_MATCHES = 6;
+const OUR_LEAGUES = new Set(Object.values(ONE_LEAGUE_IDS));
+const cleanName = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+/** "1 - 3" is home - away (checked against the match's goal events). */
+function parseScore(s: string | null | undefined): [number | null, number | null] {
+  const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(s ?? '');
+  return m ? [Number(m[1]), Number(m[2])] : [null, null];
+}
+
+export function parseTeamMatches(list: RawTeamMatch[] | undefined): TeamMatch[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((m): TeamMatch[] => {
+    const kickoff = jerusalemLocalToIso(m.date ?? '');
+    if (!m.id || !kickoff || !m.homeTeam?.id || !m.awayTeam?.id) return [];
+    const [hs, as] = m.isStarted ? parseScore(m.score) : [null, null];
+    return [{
+      id: m.id,
+      kickoff,
+      competition: cleanName(m.leagueName).replace(/ Winner$/, ''),
+      hasPage: m.leagueId != null && OUR_LEAGUES.has(m.leagueId),
+      live: !!m.isLive,
+      home: { id: m.homeTeam.id, name: cleanName(m.homeTeam.name), logo: m.homeTeam.logo || null, score: hs },
+      away: { id: m.awayTeam.id, name: cleanName(m.awayTeam.name), logo: m.awayTeam.logo || null, score: as },
+      penalties: m.penaltyScore || null,
+    }];
+  });
 }
 
 const POSITIONS: PlayerPosition[] = ['GK', 'DEF', 'MID', 'ATT'];
@@ -51,6 +90,10 @@ export function parseOneTeam(raw: RawTeam): OneTeam {
     league: raw.info.leagueName || null,
     coach: raw.info.coach?.name || null,
     squad,
+    recent: parseTeamMatches(raw.recentMatches).filter((m) => m.home.score != null || m.live)
+      .sort((a, b) => b.kickoff.localeCompare(a.kickoff)).slice(0, MAX_MATCHES),
+    upcoming: parseTeamMatches(raw.upcomingMatches).filter((m) => m.home.score == null && !m.live)
+      .sort((a, b) => a.kickoff.localeCompare(b.kickoff)).slice(0, MAX_MATCHES),
   };
 }
 

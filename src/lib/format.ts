@@ -31,3 +31,9 @@ export function fmtAgo(iso: string, now = Date.now()): string {
   const d = Math.floor(h / 24);
   return d === 1 ? 'אתמול' : `לפני ${d} ימים`;
 }
+
+const shortDayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'numeric' });
+/** "שבת 12.12" / "ד׳ 16.12" (compact, for match lists) */
+export const fmtShortDate = (iso: string) =>
+  shortDayFmt.formatToParts(new Date(iso)).filter((p) => p.type !== 'literal' || p.value === '.').map((p) =>
+    p.type === 'weekday' ? `${p.value.replace(/^יום /, '')} ` : p.value).join('');

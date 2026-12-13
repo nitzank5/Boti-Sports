@@ -1,0 +1,36 @@
+# Checks every source of the live site (/api/health) twice a day.
+# A failed run makes GitHub email the repository owner, so a broken site is noticed
+# without anyone opening it. No secrets: the health endpoint is public.
+# A source must fail twice, 3 minutes apart: sites have short blips that fix themselves.
+name: Site health
+on:
+  schedule:
+    - cron: '23 5,15 * * *' # ~07:23 and ~17:23 Israel time
+  workflow_dispatch:
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check /api/health
+        run: |
+          check() {
+            curl -sf --max-time 60 https://boti-sports.pages.dev/api/health -o health.json || echo '{"site": "FAIL: no answer"}' > health.json
+            python3 - <<'PY'
+          import json, sys
+          d = json.load(open('health.json'))
+          bad = [k for k, v in d.items() if not str(v).startswith('ok')]
+          for k, v in d.items():
+              print(('FAIL ' if k in bad else 'OK   ') + f'{k}: {v}')
+          open('bad.txt', 'w').write('\n'.join(bad))
+          sys.exit(1 if bad else 0)
+          PY
+          }
+          if check; then exit 0; fi
+          echo "Some checks failed; checking again in 3 minutes..."
+          first=$(cat bad.txt); sleep 180
+          if check; then echo "Recovered on its own."; exit 0; fi
+          still=$(comm -12 <(echo "$first" | sort) <(sort bad.txt) | paste -sd, -)
+          if [ -z "$still" ]; then echo "Different blips each time; not failing."; exit 0; fi
+          echo "::error::Still failing after 3 minutes: $still"
+          exit 1

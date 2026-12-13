@@ -100,6 +100,17 @@ export interface StandingsResponse extends ApiEnvelope {
   season: string | null;
   groups: { name: string; rows: StandingRow[] }[];
   zones: { name: string; color: string }[];
+  scorers: LeaderEntry[]; // top 10, this competition
+  assists: LeaderEntry[];
+}
+
+/** A player in a league leaderboard (top scorers / assists). */
+export interface LeaderEntry {
+  playerId: number;
+  name: string;
+  team: string;
+  teamLogo: string | null;
+  count: number;
 }
 
 export interface NewsItem {
@@ -158,6 +169,21 @@ export interface TeamResponse extends ApiEnvelope {
   league: string | null; // e.g. "ליגת העל Winner"
   coach: string | null;
   squad: Player[]; // GK, DEF, MID, ATT, then by shirt number
+  recent: TeamMatch[]; // started, newest first (all competitions)
+  upcoming: TeamMatch[]; // not started, soonest first
+}
+
+/** One match of a team, any competition (league, cups, Europe). */
+export interface TeamMatch {
+  id: number;
+  kickoff: string; // ISO, UTC
+  competition: string;
+  /** Has a match page (one of our 3 leagues). */
+  hasPage: boolean;
+  live: boolean;
+  home: { id: number; name: string; logo: string | null; score: number | null };
+  away: { id: number; name: string; logo: string | null; score: number | null };
+  penalties: string | null; // e.g. "4 - 3", as ONE gives it
 }
 
 export interface LineupPlayer {

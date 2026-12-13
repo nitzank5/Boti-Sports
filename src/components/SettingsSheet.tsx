@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TEAMS } from '../../shared/teams';
+import { MAX_CALENDAR_TEAMS, TEAMS } from '../../shared/teams';
 import { joinWithCode, useAccount } from '../lib/account';
 import { useFavorites } from '../lib/favorites';
 import { openSheet } from '../lib/sheets';
@@ -52,6 +52,7 @@ export default function SettingsSheet() {
       </button>
       <p className="mt-1 text-xs text-slate-500">הקבוצות מודגשות במשחקים, בטבלאות ובחדשות.</p>
 
+      <CalendarSection favs={favs} />
       <SyncSection />
     </SheetFrame>
   );
@@ -123,6 +124,45 @@ function SyncSection() {
           {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</p>}
           <p className="mt-1 text-[0.6875rem] text-slate-400">ההעדפות במכשיר הזה יוחלפו בהעדפות של המכשיר השני.</p>
         </div>
+      </div>
+    </>
+  );
+}
+
+/** Subscribe to a calendar of the favourite teams' matches (updates itself when times change). */
+function CalendarSection({ favs }: { favs: Set<number> }) {
+  const [copied, setCopied] = useState(false);
+  if (favs.size === 0) return null;
+  const ids = [...favs].sort((a, b) => a - b).slice(0, MAX_CALENDAR_TEAMS);
+  const path = `${location.host}/api/calendar.ics?teams=${ids.join(',')}`;
+  const webcal = `webcal://${path}`;
+  const https = `https://${path}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(https);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
+  const btn = 'flex-1 rounded-lg bg-slate-100 px-2 py-2 text-center text-sm font-medium active:opacity-60';
+  return (
+    <>
+      <h3 className="mt-6 mb-1 text-sm font-bold text-slate-700">יומן משחקים</h3>
+      <div className="rounded-xl bg-white p-3 shadow-sm">
+        <p className="text-sm">כל המשחקים של הקבוצות שלך ביומן של הטלפון או המחשב. מועד שמשתנה מתעדכן ביומן לבד.</p>
+        <div className="mt-3 flex gap-2">
+          <a href={webcal} className={btn}>אייפון / Mac</a>
+          <a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noopener noreferrer" className={btn}>
+            Google
+          </a>
+          <button type="button" onClick={copy} className={btn}>{copied ? 'הועתק ✓' : 'העתקת קישור'}</button>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          היומן מתעדכן כל כמה שעות. אם תשנה את הקבוצות שלך, צריך להוסיף את היומן מחדש.
+          {favs.size > MAX_CALENDAR_TEAMS && ` נכללות עד ${MAX_CALENDAR_TEAMS} קבוצות.`}
+        </p>
       </div>
     </>
   );

@@ -278,3 +278,73 @@ describe('sport1 article preview', () => {
     expect(() => parseSport1Opening({})).toThrow();
   });
 });
+
+describe('team matches and form', () => {
+  const raw = [
+    { id: 1, date: '2026-12-12T19:00:00', leagueId: 1, leagueName: 'ליגת העל Winner', homeTeam: { id: 3, name: 'מכבי ת"א' }, awayTeam: { id: 9, name: 'יריבה' }, score: '2 - 0', isStarted: true },
+    { id: 2, date: '2026-12-01T20:00:00', leagueId: 699, leagueName: 'גביע המדינה', homeTeam: { id: 9, name: 'יריבה' }, awayTeam: { id: 3, name: 'מכבי ת"א' }, score: '1 - 3', isStarted: true },
+    { id: 3, date: '2026-11-20T20:00:00', leagueId: 1, homeTeam: { id: 3, name: 'מכבי ת"א' }, awayTeam: { id: 9, name: 'יריבה' }, score: '1 - 1', penaltyScore: '4 - 3', isStarted: true },
+    { id: 4, date: '2026-11-10T20:00:00', leagueId: 1, homeTeam: { id: 3, name: 'מכבי ת"א' }, awayTeam: { id: 9, name: 'יריבה' }, score: '0 - 1', isStarted: true },
+    { id: 5, date: '2026-12-21T20:30:00', leagueId: 1, homeTeam: { id: 9, name: 'יריבה' }, awayTeam: { id: 3, name: 'מכבי ת"א' }, score: null, isStarted: false },
+  ];
+  it('parses score as home-away, Jerusalem time, our leagues have a page', async () => {
+    const { parseTeamMatches } = await import('../functions/_lib/sources/one-team');
+    const ms = parseTeamMatches(raw as never);
+    expect(ms[0].kickoff).toBe('2026-12-12T17:00:00.000Z');
+    expect(ms[0].competition).toBe('ליגת העל');
+    expect([ms[1].home.score, ms[1].away.score]).toEqual([1, 3]);
+    expect(ms[0].hasPage).toBe(true);
+    expect(ms[1].hasPage).toBe(false); // cup
+    expect(ms[4].home.score).toBeNull();
+  });
+  it('form: from the team view, oldest first, shoot-out counts as draw', async () => {
+    const { parseTeamMatches } = await import('../functions/_lib/sources/one-team');
+    const { form } = await import('../shared/form');
+    const recent = parseTeamMatches(raw.slice(0, 4) as never); // newest first, like the API result
+    expect(form(recent, 3)).toEqual(['L', 'D', 'W', 'W']);
+    expect(form(recent, 9)).toEqual(['W', 'D', 'L', 'L']);
+  });
+});
+
+describe('league leaderboards', () => {
+  it('reads ONE statistics, drops bad rows, tolerates missing data', async () => {
+    const { parseOneLeague } = await import('../functions/_lib/sources/one-league');
+    const base = { info: { id: '1', name: 'x' }, standing: [], matches: {} };
+    const l = parseOneLeague({ ...base, statistics: { topScorers: [
+      { id: 1, name: 'דור פרץ', teamName: 'מכבי ת"א', count: 12 }, { id: 2, name: '', count: 3 }, { id: 3, name: 'ב', count: 0 },
+    ] } } as never, 'isr');
+    expect(l.scorers).toEqual([{ playerId: 1, name: 'דור פרץ', team: 'מכבי ת"א', teamLogo: null, count: 12 }]);
+    expect(l.assists).toEqual([]);
+    expect(parseOneLeague(base as never, 'isr').scorers).toEqual([]);
+  });
+});
+
+describe('calendar', () => {
+  it('team ids: known only, unique, sorted, capped', async () => {
+    const { parseTeamIds } = await import('../functions/_lib/ics');
+    expect(parseTeamIds('22,3,3,999999,abc')).toEqual([3, 22]);
+    expect(parseTeamIds(null)).toEqual([]);
+  });
+  it('writes valid events: UTC times, escaped text, folded lines, CRLF', async () => {
+    const { buildIcs } = await import('../functions/_lib/ics');
+    const m = { id: 7, kickoff: '2026-12-12T17:00:00.000Z', competition: 'ליגת העל', hasPage: true, live: false, penalties: null,
+      home: { id: 3, name: 'מכבי ת"א', logo: null, score: 2 }, away: { id: 9, name: 'א, ב; ג', logo: null, score: 0 } };
+    const ics = buildIcs([m], { name: 'משחקי מכבי', siteUrl: 'https://x.dev', now: Date.UTC(2026, 11, 1) });
+    expect(ics).toContain('DTSTART:20261212T170000Z\r\n');
+    expect(ics).toContain('DTEND:20261212T190000Z\r\n');
+    expect(ics).toContain('UID:one-match-7@boti-sports');
+    expect(ics).toContain('א\\, ב\; ג 2-0');
+    for (const line of ics.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});
+
+describe('broadcasts: only my teams', () => {
+  it('matches team names as ONE writes them in broadcast titles', async () => {
+    const { mentionsAnyTeam, TEAMS } = await import('../shared/teams');
+    const mine = TEAMS.filter((t) => t.id === 3 || t.id === 22); // מכבי ת"א, הפועל ב"ש
+    expect(mentionsAnyTeam('ליגת העל: מכבי תל אביב - הפועל ירושלים', mine)).toBe(true);
+    expect(mentionsAnyTeam('ליגת העל: הפועל באר שבע - בני סכנין', mine)).toBe(true);
+    expect(mentionsAnyTeam('פרמייר ליג: ארסנל - צ\'לסי', mine)).toBe(false);
+  });
+});
