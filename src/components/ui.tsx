@@ -117,7 +117,10 @@ export function Logo({ src, size = 20, width }: { src: string | null; size?: num
 export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <header className="mb-3 flex items-center justify-between gap-2">
-      <h1 className="text-2xl font-extrabold">{title}</h1>
+      <div className="flex min-w-0 items-center gap-2">
+        <img src="/icons/icon.svg" alt="Nitzo Sports" width={30} height={30} className="h-[1.875rem] w-[1.875rem] shrink-0" />
+        <h1 className="truncate text-2xl font-extrabold">{title}</h1>
+      </div>
       <div className="flex items-center gap-2">
         {right}
         <button

@@ -55,7 +55,8 @@ export default function Today() {
     const playing = (id: number) => (m: Match) => m.home.id === id || m.away.id === id;
     for (const id of favs) {
       const m = all.find(playing(id)) ?? future.find(playing(id));
-      if (m) cards.push({ teamId: id, match: m });
+      // Two favorites playing each other: one card for that match.
+      if (m && !cards.some((c) => c.match.id === m.id)) cards.push({ teamId: id, match: m });
     }
     const rank = (m: Match) => (m.status === 'live' ? 0 : m.status === 'pre' ? 1 : 2);
     cards.sort((a, b) => rank(a.match) - rank(b.match) || a.match.kickoff.localeCompare(b.match.kickoff));
