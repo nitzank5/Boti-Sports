@@ -34,7 +34,7 @@ export default function Broadcasts() {
         <span className="text-sm font-medium">כדורגל בלבד</span>
         <input
           type="checkbox"
-          className="h-5 w-5 accent-emerald-600"
+          className="h-5 w-5 accent-brand-600"
           checked={filter === 'football'}
           onChange={(e) => setFilter(e.target.checked ? 'football' : 'all')}
         />
@@ -44,7 +44,7 @@ export default function Broadcasts() {
           <span className="text-sm font-medium">⭐ רק המשחקים של הקבוצות שלי</span>
           <input
             type="checkbox"
-            className="h-5 w-5 accent-emerald-600"
+            className="h-5 w-5 accent-brand-600"
             checked={mine === 'on'}
             onChange={(e) => setMine(e.target.checked ? 'on' : 'off')}
           />
@@ -65,7 +65,7 @@ export default function Broadcasts() {
               const onAir = Date.parse(b.start) <= now;
               return (
                 <li key={b.id} className="flex items-center gap-3 px-3 py-2.5">
-                  <span className={`tabular w-11 shrink-0 text-sm font-bold ${onAir ? 'text-red-600' : ''}`}>
+                  <span className={`tabular w-11 shrink-0 text-sm font-bold ${onAir ? 'text-live-600' : ''}`}>
                     {fmtTime(b.start)}
                   </span>
                   <div className="min-w-0 flex-1">

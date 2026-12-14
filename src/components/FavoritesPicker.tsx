@@ -43,7 +43,7 @@ export default function FavoritesPicker() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="חיפוש קבוצה…"
-          className="mb-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base outline-none focus:border-emerald-500"
+          className="mb-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base outline-none focus:border-brand-500"
         />
         {!q && <Segmented value={league} onChange={setLeague} options={LEAGUE_KEYS.map((k) => ({ value: k, label: LEAGUES[k].name }))} />}
 

@@ -110,13 +110,13 @@ function SyncSection() {
               autoCapitalize="characters"
               autoComplete="off"
               maxLength={9}
-              className="tabular min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-lg tracking-widest outline-none focus:border-emerald-500"
+              className="tabular min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-lg tracking-widest outline-none focus:border-brand-500"
             />
             <button
               type="button"
               disabled={busy || input.replace(/[^A-Z0-9]/g, '').length !== 8}
               onClick={join}
-              className="rounded-lg bg-emerald-600 px-4 text-sm font-bold text-[#fff] disabled:opacity-40"
+              className="rounded-lg bg-brand-600 px-4 text-sm font-bold text-[#fff] disabled:opacity-40"
             >
               {busy ? '…' : 'סנכרון'}
             </button>

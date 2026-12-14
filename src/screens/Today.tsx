@@ -90,7 +90,7 @@ export default function Today() {
         <section className="mb-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-700">⭐ הקבוצות שלי</h2>
-            <button type="button" onClick={() => openSheet({ kind: 'favorites' })} className="text-xs font-medium text-emerald-700">
+            <button type="button" onClick={() => openSheet({ kind: 'favorites' })} className="text-xs font-medium text-brand-700">
               עריכה
             </button>
           </div>
@@ -167,7 +167,7 @@ function DateStrip({ day, today, onPick }: { day: string; today: string; onPick:
               aria-current={on ? 'date' : undefined}
               onClick={() => onPick(ymd)}
               className={`flex min-w-[3.25rem] shrink-0 flex-col items-center rounded-xl px-2 py-1 leading-tight ${
-                on ? 'bg-emerald-600 text-[#fff] shadow-sm' : 'bg-white text-slate-600 shadow-sm'
+                on ? 'bg-brand-600 text-[#fff] shadow-sm' : 'bg-white text-slate-600 shadow-sm'
               }`}
             >
               <span className="text-xs font-bold">{c.top}</span>
@@ -201,8 +201,8 @@ function LeagueGroup({ league, matches, isFav, favs, tv }: { league: LeagueKey; 
 function LiveDot() {
   return (
     <span className="relative inline-flex h-2 w-2">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60" />
-      <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live-500 opacity-60" />
+      <span className="relative inline-flex h-2 w-2 rounded-full bg-live-600" />
     </span>
   );
 }
@@ -210,7 +210,7 @@ function LiveDot() {
 function Status({ m }: { m: Match }) {
   if (m.status === 'live') {
     return (
-      <span className="flex flex-col items-center gap-0.5 text-red-600">
+      <span className="flex flex-col items-center gap-0.5 text-live-600">
         <LiveDot />
         <span dir="ltr" className="tabular text-xs font-bold">{m.minute ?? 'חי'}</span>
       </span>
@@ -264,7 +264,7 @@ function Side({ t, star, strong, live }: { t: MatchTeam; star: boolean; strong: 
         {star && <span className="ms-1 text-xs">⭐</span>}
       </span>
       {t.score !== null && (
-        <span className={`tabular w-5 text-center text-[0.9375rem] font-extrabold ${live ? 'text-red-600' : ''}`}>{t.score}</span>
+        <span className={`tabular w-5 text-center text-[0.9375rem] font-extrabold ${live ? 'text-live-600' : ''}`}>{t.score}</span>
       )}
     </div>
   );
@@ -286,7 +286,7 @@ function TeamCard({ teamId, m, single }: { teamId: number; m: Match; single: boo
       onClick={() => openMatch(m.id)}
       className={`flex shrink-0 snap-start flex-col gap-2 rounded-2xl bg-white p-3 text-right shadow-sm ${
         single ? 'w-full' : 'w-[78%] max-w-80'
-      } ${live ? 'ring-1 ring-red-500/40' : ''}`}
+      } ${live ? 'ring-1 ring-live-500/40' : ''}`}
     >
       <div className="flex w-full items-center gap-2">
         <Logo src={me.logo} size={30} />
@@ -301,7 +301,7 @@ function TeamCard({ teamId, m, single }: { teamId: number; m: Match; single: boo
       <div className="flex w-full items-end justify-between gap-2">
         <div>
           {live ? (
-            <div className="flex items-center gap-1.5 text-red-600">
+            <div className="flex items-center gap-1.5 text-live-600">
               <LiveDot />
               <span dir="ltr" className="tabular text-sm font-bold">{m.minute ?? 'חי'}</span>
             </div>
@@ -312,7 +312,7 @@ function TeamCard({ teamId, m, single }: { teamId: number; m: Match; single: boo
               <div className="tabular text-sm font-bold">
                 {today ? 'היום' : fmtShortDate(m.kickoff)} · {fmtTime(m.kickoff)}
               </div>
-              {countdown && <div className="text-xs font-medium text-emerald-700">{countdown}</div>}
+              {countdown && <div className="text-xs font-medium text-brand-700">{countdown}</div>}
             </>
           )}
           <div className="mt-0.5 truncate text-xs text-slate-500">
@@ -321,7 +321,7 @@ function TeamCard({ teamId, m, single }: { teamId: number; m: Match; single: boo
         </div>
         {hasScore && (
           // Own score first (right, in RTL).
-          <div dir="ltr" className={`tabular text-2xl font-extrabold ${live ? 'text-red-600' : ''}`}>
+          <div dir="ltr" className={`tabular text-2xl font-extrabold ${live ? 'text-live-600' : ''}`}>
             {oppScore}-{myScore}
           </div>
         )}
@@ -335,7 +335,7 @@ function PullIndicator({ pull, busy }: { pull: number; busy: boolean }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center" style={{ paddingTop: `calc(env(safe-area-inset-top) + ${pull * 2.5}rem)` }}>
       <span
-        className={`flex h-8 w-8 items-center justify-center rounded-full bg-white text-emerald-700 shadow ${busy ? 'animate-spin' : ''}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-full bg-white text-brand-700 shadow ${busy ? 'animate-spin' : ''}`}
         style={{ transform: `rotate(${pull * 270}deg)`, opacity: pull }}
       >
         ↻

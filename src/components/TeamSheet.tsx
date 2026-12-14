@@ -178,7 +178,7 @@ function MatchRow({ m, teamId }: { m: TeamMatch; teamId: number }) {
       {mine != null && theirs != null && (
         <span
           dir="ltr"
-          className={`tabular shrink-0 rounded-lg px-2 py-0.5 text-sm font-bold ${m.live ? 'bg-red-50 text-red-600' : r ? RESULT_STYLE[r].cls : ''}`}
+          className={`tabular shrink-0 rounded-lg px-2 py-0.5 text-sm font-bold ${m.live ? 'bg-live-50 text-live-600' : r ? RESULT_STYLE[r].cls : ''}`}
           title={m.penalties ? `פנדלים ${m.penalties}` : undefined}
         >
           {theirs}-{mine}

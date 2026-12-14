@@ -36,7 +36,7 @@ export default function News() {
           <span className="text-sm font-medium">⭐ רק כתבות על הקבוצות שלי</span>
           <input
             type="checkbox"
-            className="h-5 w-5 accent-emerald-600"
+            className="h-5 w-5 accent-brand-600"
             checked={mine === 'on'}
             onChange={(e) => setMine(e.target.checked ? 'on' : 'off')}
           />
@@ -63,7 +63,7 @@ export default function News() {
               {n.summary && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{n.summary}</p>}
               <div className="mt-1 text-xs text-slate-400">
                 {lastVisit && Date.parse(n.publishedAt) > lastVisit && (
-                  <span className="ml-1.5 rounded bg-emerald-600 px-1.5 py-px text-[0.6875rem] font-bold text-white">חדש</span>
+                  <span className="ml-1.5 rounded bg-brand-600 px-1.5 py-px text-[0.6875rem] font-bold text-[#fff]">חדש</span>
                 )}
                 {n.source} · {fmtAgo(n.publishedAt, now)}
                 {league === 'all' && ` · ${n.leagues.map((l) => LEAGUES[l].name).join(', ')}`}

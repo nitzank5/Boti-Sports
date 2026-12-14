@@ -76,7 +76,7 @@ export default function App() {
               onClick={() => go(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium ${
-                tab === t.id ? 'text-emerald-700' : 'text-slate-500'
+                tab === t.id ? 'text-brand-700' : 'text-slate-500'
               }`}
             >
               <t.Icon size={25} strong={tab === t.id} />

@@ -53,11 +53,11 @@ function Scoreboard({ data, fav }: { data: MatchDetailResponse; fav: (id: number
         {side(m.home)}
         <div className="w-28 shrink-0 text-center">
           {played ? (
-            <div dir="ltr" className={`tabular text-4xl font-extrabold ${live ? 'text-red-600' : ''}`}>{m.away.score} - {m.home.score}</div>
+            <div dir="ltr" className={`tabular text-4xl font-extrabold ${live ? 'text-live-600' : ''}`}>{m.away.score} - {m.home.score}</div>
           ) : (
             <div className="tabular text-3xl font-extrabold text-slate-500">{fmtTime(m.kickoff)}</div>
           )}
-          <div className={`mt-1 text-xs font-bold ${live ? 'text-red-600' : 'text-slate-500'}`}>
+          <div className={`mt-1 text-xs font-bold ${live ? 'text-live-600' : 'text-slate-500'}`}>
             {live ? <span dir="ltr">{m.minute ?? 'חי'}</span> : m.status === 'post' ? 'הסתיים' : fmtDay(jerusalemYmd(new Date(m.kickoff)))}
           </div>
         </div>

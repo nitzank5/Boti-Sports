@@ -30,7 +30,7 @@ export default function ArticleSheet({ item }: { item: NewsItem }) {
         >
           <span className="text-sm">א</span>
           <span className="text-lg">א</span>
-          {fontSize !== 'normal' && <span className="mr-1 text-xs text-emerald-600">{fontSize === 'large' ? '+' : '++'}</span>}
+          {fontSize !== 'normal' && <span className="mr-1 text-xs text-brand-600">{fontSize === 'large' ? '+' : '++'}</span>}
         </button>
       }
     >
@@ -57,7 +57,7 @@ export default function ArticleSheet({ item }: { item: NewsItem }) {
         href={item.link}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 block rounded-xl bg-emerald-600 py-3.5 text-center text-base font-bold text-white active:bg-emerald-700"
+        className="mt-6 block rounded-xl bg-brand-600 py-3.5 text-center text-base font-bold text-[#fff] active:bg-brand-700"
       >
         להמשך קריאה באתר {item.source}
       </a>

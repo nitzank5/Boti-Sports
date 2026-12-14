@@ -91,7 +91,7 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="py-12 text-center text-sm text-slate-600">
       לא הצלחנו לטעון את הנתונים.
-      <button type="button" onClick={onRetry} className="mr-2 font-medium text-emerald-700 underline">
+      <button type="button" onClick={onRetry} className="mr-2 font-medium text-brand-700 underline">
         נסו שוב
       </button>
     </div>

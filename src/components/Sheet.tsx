@@ -8,7 +8,7 @@ export function SheetFrame({ title, label, actions, children }: { title: ReactNo
     <div className="sheet-in pt-safe fixed inset-0 z-30 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label={label}>
       <div className="mx-auto w-full max-w-2xl px-3">
         <div className="flex h-11 items-center justify-between">
-          <button type="button" onClick={closeSheet} className="-mr-1 flex items-center gap-0.5 py-2 pl-2 text-base font-medium text-emerald-700">
+          <button type="button" onClick={closeSheet} className="-mr-1 flex items-center gap-0.5 py-2 pl-2 text-base font-medium text-brand-700">
             <BackChevron size={22} />
             חזרה
           </button>
