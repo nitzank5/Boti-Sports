@@ -1,7 +1,7 @@
 // GET /api/upcoming — matches after today (next 30 days), with TV channel where ONE already lists one.
 // The frontend uses it for "upcoming matches" and "next match of my teams".
 import type { Match, UpcomingResponse } from '../../shared/types';
-import { LEAGUE_KEYS } from '../../shared/types';
+import { COMP_KEYS } from '../../shared/types';
 import { cachedResponse } from '../_lib/cache';
 import { loadLeague, loadTv } from '../_lib/feeds';
 import { findChannels } from '../_lib/teams';
@@ -16,7 +16,7 @@ export const onRequestGet: PagesFunction = (ctx) =>
     const last = addDays(today, DAYS_AHEAD);
     const [tv, ...leagues] = await Promise.all([
       loadTv(ctx, addDays(today, 1), TV_DAYS),
-      ...LEAGUE_KEYS.map((l) => loadLeague(ctx, l)),
+      ...COMP_KEYS.map((l) => loadLeague(ctx, l)),
     ]);
 
     const matches: Match[] = [];

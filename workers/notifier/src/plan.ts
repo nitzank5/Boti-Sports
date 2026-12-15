@@ -1,9 +1,10 @@
 // What to send, decided from plain data (no I/O here, so it is easy to test).
 import type { PushMessage, PushOpts } from '../../../shared/push';
-import { NEWS_PER_DAY, NEWS_QUIET } from '../../../shared/push';
+import type { PushKind } from '../../../shared/push';
+import { NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
 import { mentionsAnyTeam, norm, TEAMS } from '../../../shared/teams';
 import type { Match, MatchEvent } from '../../../shared/types';
-import { LEAGUES } from '../../../shared/types';
+import { COMPS } from '../../../shared/types';
 
 export const LINEUP_FROM_MS = 90 * 60_000; // ONE posts lineups ~30-60 min before kickoff
 const LINEUP_UNTIL_MS = 20 * 60_000;
@@ -15,7 +16,9 @@ export interface Recipient {
   favorites: Set<number>;
 }
 
-const follows = (r: Recipient, m: Match) => r.favorites.has(m.home.id) || r.favorites.has(m.away.id);
+/** A favourite team of this device plays, and that kind is not switched off for it. */
+const wants = (r: Recipient, m: Match, kind: PushKind) =>
+  [m.home.id, m.away.id].some((id) => r.favorites.has(id) && wantsKind(r.opts, id, kind));
 const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
 const name = (t: Match['home']) => t.short ?? t.name;
@@ -37,7 +40,7 @@ export function reminders(matches: Match[], recipients: Recipient[], now: number
     const left = Date.parse(m.kickoff) - now;
     if (left <= 0) continue;
     for (const r of recipients) {
-      if (!r.opts.remind || !follows(r, m) || left > r.opts.remind * 60_000) continue;
+      if (!wants(r, m, 'remind') || left > r.opts.remind * 60_000) continue;
       const min = Math.max(1, Math.round(left / 60_000));
       const tv = m.channels.length ? ` · 📺 ${m.channels.map((c) => c.name).join(', ')}` : '';
       out.push({
@@ -45,7 +48,7 @@ export function reminders(matches: Match[], recipients: Recipient[], now: number
         to: r,
         msg: {
           title: `⏰ ${name(m.home)} - ${name(m.away)} בעוד ${min} דק'`,
-          body: `${LEAGUES[m.league].name} · ${fmtTime(m.kickoff)}${tv}`,
+          body: `${COMPS[m.league].name} · ${fmtTime(m.kickoff)}${tv}`,
           tag: `m${m.id}`,
           url: matchUrl(m),
         },
@@ -68,7 +71,7 @@ export function lineupNotes(m: Match, hasLineups: boolean, recipients: Recipient
   const k = Date.parse(m.kickoff);
   if (!hasLineups || now < k - LINEUP_FROM_MS || now > k + LINEUP_UNTIL_MS) return [];
   return recipients
-    .filter((r) => r.opts.lineup && follows(r, m))
+    .filter((r) => wants(r, m, 'lineup'))
     .map((r) => ({
       key: `l:${m.id}:${r.id}`,
       to: r,
@@ -116,8 +119,7 @@ export function liveNotes(m: Match, prev: Snapshot | null, cur: Snapshot, events
   }
   const out: Outgoing[] = [];
   for (const r of recipients) {
-    if (!follows(r, m)) continue;
-    for (const x of msgs) if (r.opts[x.flag]) out.push({ key: null, to: r, msg: x.msg });
+    for (const x of msgs) if (wants(r, m, x.flag)) out.push({ key: null, to: r, msg: x.msg });
   }
   return out;
 }
@@ -177,11 +179,11 @@ export function newsNotes(
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
   const out: (Outgoing & { title: string })[] = [];
   for (const r of recipients) {
-    if (!r.opts.news || r.favorites.size === 0) continue;
+    if (!r.opts.news || r.favorites.size === 0) continue; // (per-team switches: see `teams` below)
     const mine = sent.filter((s) => s.rid === r.id);
     const titles = mine.filter((s) => now - s.at < 12 * 3600_000).map((s) => s.title);
     let budget = NEWS_PER_DAY - mine.filter((s) => now - s.at < 24 * 3600_000).length;
-    const teams = TEAMS.filter((t) => r.favorites.has(t.id));
+    const teams = TEAMS.filter((t) => r.favorites.has(t.id) && wantsKind(r.opts, t.id, 'news'));
     for (const i of fresh) {
       if (budget <= 0) break;
       if (Date.parse(i.publishedAt) < r.since) continue;

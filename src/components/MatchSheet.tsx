@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { LineupPlayer, MatchDetailResponse, MatchEvent } from '../../shared/types';
-import { LEAGUES } from '../../shared/types';
+import { COMPS } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
@@ -47,7 +47,7 @@ function Scoreboard({ data, fav }: { data: MatchDetailResponse; fav: (id: number
   return (
     <div>
       <div className="mb-2 text-center text-xs text-slate-500">
-        {LEAGUES[m.league].name}{m.round ? ` · ${m.round}` : ''}
+        {COMPS[m.league].name}{m.round ? ` · ${m.round}` : ''}
       </div>
       <div className="flex items-center gap-2">
         {side(m.home)}

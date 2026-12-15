@@ -1,6 +1,6 @@
 // Hebrew team dictionary (data/teams.json) and matching helpers.
 // Team ids are ONE team ids. Generate/refresh the file with `npm run teams`.
-import type { Broadcast, Channel, LeagueKey, Match } from '../../shared/types';
+import type { Broadcast, Channel, CompKey, LeagueKey, Match } from '../../shared/types';
 import { norm, TEAMS } from '../../shared/teams';
 
 export { norm };
@@ -27,12 +27,16 @@ export function nameMatchesTeam(name: string, team: { id: number; name: string }
 }
 
 // ONE TV competition labels for each league (text before ':').
-const COMPETITION: Record<LeagueKey, RegExp> = {
+const COMPETITION: Record<CompKey, RegExp> = {
   isr: /^ליגת העל(?: Winner| ווינר)?$/,
   epl: /^ליגה אנגלית$|^פרמייר ליג$/,
   ucl: /^ליגת האלופות$/,
+  uel: /^(?:ה)?ליגה האירופית$|^ליגה אירופית$/,
+  uecl: /קונפרנס/,
+  cup: /^גביע המדינה$/,
+  toto: /^גביע הטוטו$/,
 };
-export function competitionIsLeague(competition: string, league: LeagueKey): boolean {
+export function competitionIsLeague(competition: string, league: CompKey): boolean {
   return COMPETITION[league].test(competition.trim());
 }
 

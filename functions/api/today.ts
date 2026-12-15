@@ -1,7 +1,7 @@
 // GET /api/today[?date=YYYY-MM-DD] — one day's matches (Jerusalem date) in the 3 leagues, with TV channel.
 // Without date: today, plus any match still live from last night. date may be DAY_RANGE days back/ahead.
 import type { Match, TodayResponse } from '../../shared/types';
-import { DAY_RANGE, LEAGUE_KEYS } from '../../shared/types';
+import { DAY_RANGE, COMP_KEYS } from '../../shared/types';
 import { cachedResponse } from '../_lib/cache';
 import { loadLeague, loadTv, withFreshLive } from '../_lib/feeds';
 import { findChannels } from '../_lib/teams';
@@ -23,7 +23,7 @@ export const onRequestGet: PagesFunction = (ctx) => {
     const past = day < today;
     const [tv, ...leagues] = await Promise.all([
       past ? null : loadTv(ctx, addDays(day, -1), 2),
-      ...LEAGUE_KEYS.map((l) => loadLeague(ctx, l)),
+      ...COMP_KEYS.map((l) => loadLeague(ctx, l)),
     ]);
 
     let matches: Match[] = [];

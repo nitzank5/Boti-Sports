@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PushInfo, PushOpts } from '../../shared/push';
-import { REMIND_CHOICES } from '../../shared/push';
+import { REMIND_CHOICES, wantsKind, type PushKind } from '../../shared/push';
 import { MAX_CALENDAR_TEAMS, TEAMS } from '../../shared/teams';
 import { joinWithCode, useAccount } from '../lib/account';
 import { useFavorites } from '../lib/favorites';
@@ -55,7 +55,7 @@ export default function SettingsSheet() {
       </button>
       <p className="mt-1 text-xs text-slate-500">הקבוצות מודגשות במשחקים, בטבלאות ובחדשות.</p>
 
-      <PushSection favCount={favs.size} />
+      <PushSection favs={favs} />
       <CalendarSection favs={favs} />
       <SyncSection />
     </SheetFrame>
@@ -172,7 +172,7 @@ function CalendarSection({ favs }: { favs: Set<number> }) {
   );
 }
 
-const TOGGLES: { key: keyof Omit<PushOpts, 'remind'>; label: string }[] = [
+const TOGGLES: { key: Exclude<keyof PushOpts, 'remind' | 'muted'>; label: string }[] = [
   { key: 'lineup', label: 'ההרכבים פורסמו' },
   { key: 'goals', label: 'גול' },
   { key: 'reds', label: 'כרטיס אדום' },
@@ -181,7 +181,8 @@ const TOGGLES: { key: keyof Omit<PushOpts, 'remind'>; label: string }[] = [
 ];
 
 /** Push notifications for the favourite teams, on this device. */
-function PushSection({ favCount }: { favCount: number }) {
+function PushSection({ favs }: { favs: Set<number> }) {
+  const favCount = favs.size;
   const { on, permission, opts } = usePush();
   const support = pushSupport();
   const [busy, setBusy] = useState(false);
@@ -253,6 +254,7 @@ function PushSection({ favCount }: { favCount: number }) {
               </label>
             ))}
             {opts.news && <p className="text-[0.6875rem] text-slate-400">חדשות: עד 6 ביום, לא בין 23:00 ל-07:00, וכתבה שמופיעה בכמה אתרים — פעם אחת.</p>}
+            {favCount > 1 && <PerTeam favs={favs} opts={opts} onChange={change} />}
             <div className="mt-2 flex gap-2">
               <button type="button" onClick={test} className="flex-1 rounded-lg bg-slate-100 py-2 text-sm font-medium">שליחת התראת בדיקה</button>
               <button type="button" onClick={() => void disablePush()} className="rounded-lg px-3 py-2 text-sm text-slate-500">כיבוי</button>
@@ -266,5 +268,58 @@ function PushSection({ favCount }: { favCount: number }) {
       </div>
       {support === 'ok' && <p className="mt-1 text-xs text-slate-500">במכשיר הזה בלבד. בכל מכשיר מפעילים בנפרד.</p>}
     </>
+  );
+}
+
+const KIND_LABEL: Record<PushKind, string> = { remind: 'תזכורת', lineup: 'הרכב', goals: 'גול', reds: 'אדום', final: 'סיום', news: 'חדשות' };
+
+/** Per team: tap a kind to switch it off (or back on) for that team only. */
+function PerTeam({ favs, opts, onChange }: { favs: Set<number>; opts: PushOpts; onChange: (p: Partial<PushOpts>) => void }) {
+  const [open, setOpen] = useState(() => Object.keys(opts.muted).length > 0);
+  const teams = TEAMS.filter((t) => favs.has(t.id));
+  const kinds = (Object.keys(KIND_LABEL) as PushKind[]).filter((k) => (k === 'remind' ? opts.remind > 0 : opts[k]));
+  const toggle = (team: number, kind: PushKind) => {
+    const cur = opts.muted[String(team)] ?? [];
+    const next = cur.includes(kind) ? cur.filter((k) => k !== kind) : [...cur, kind];
+    const muted = { ...opts.muted };
+    if (next.length > 0) muted[String(team)] = next;
+    else delete muted[String(team)];
+    onChange({ muted });
+  };
+  return (
+    <div className="mt-2 border-t border-slate-100 pt-2">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-sm font-medium" aria-expanded={open}>
+        <span>הגדרה לפי קבוצה</span>
+        <span className={`text-slate-400 transition-transform ${open ? '-rotate-90' : 'rotate-180'}`}><BackChevron size={16} /></span>
+      </button>
+      {open && (
+        <>
+          <p className="mt-1 text-[0.6875rem] text-slate-400">לחיצה מכבה סוג התראה לקבוצה אחת בלבד. במשחק בין שתי קבוצות שלך, מספיק שאחת מהן מסומנת.</p>
+          <ul className="mt-1 divide-y divide-slate-100">
+            {teams.map((t) => (
+              <li key={t.id} className="py-2">
+                <div className="mb-1.5 text-sm font-bold">{t.name}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {kinds.map((k) => {
+                    const on = wantsKind(opts, t.id, k);
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggle(t.id, k)}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${on ? 'bg-brand-600 text-[#fff]' : 'bg-slate-100 text-slate-400 line-through'}`}
+                      >
+                        {KIND_LABEL[k]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

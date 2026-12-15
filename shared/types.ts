@@ -13,6 +13,21 @@ export function isLeagueKey(v: unknown): v is LeagueKey {
   return v === 'isr' || v === 'epl' || v === 'ucl';
 }
 
+/**
+ * Every competition whose matches the site shows: the 3 leagues (with tables and news) and the
+ * other competitions our teams play in (matches, TV and notifications only).
+ */
+export type CompKey = LeagueKey | 'uel' | 'uecl' | 'cup' | 'toto';
+export const COMPS: Record<CompKey, { name: string }> = {
+  ...LEAGUES,
+  uel: { name: 'הליגה האירופית' },
+  uecl: { name: 'הקונפרנס ליג' },
+  cup: { name: 'גביע המדינה' },
+  toto: { name: 'גביע הטוטו' },
+};
+/** Display order: Israeli competitions first. */
+export const COMP_KEYS: CompKey[] = ['isr', 'cup', 'toto', 'epl', 'ucl', 'uel', 'uecl'];
+
 /** Per-source health. `stale` = live fetch failed, an older copy is shown. */
 export interface SourceStatus {
   label: string;
@@ -43,7 +58,7 @@ export interface Channel {
 
 export interface Match {
   id: number;
-  league: LeagueKey;
+  league: CompKey;
   round: string;
   kickoff: string; // ISO, UTC
   status: 'pre' | 'live' | 'post';

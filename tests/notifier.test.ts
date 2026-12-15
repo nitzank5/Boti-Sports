@@ -107,3 +107,18 @@ describe('news notifications', async () => {
     expect(sameStory('מכבי ת"א ניצחה את בית"ר', 'מכבי ת"א החתימה שוער חדש')).toBe(false);
   });
 });
+
+describe('per-team switches', () => {
+  it('a kind switched off for one team is not sent for its matches', () => {
+    const muted = fan({ favorites: new Set([3]), opts: { ...DEFAULT_PUSH_OPTS, muted: { '3': ['goals', 'remind'] } } });
+    const m = match({ status: 'live' });
+    const e1 = [ev('goal', 'home', 'דור פרץ')];
+    expect(liveNotes(m, snapshot('live', 0, 0, []), snapshot('live', 1, 0, e1), e1, [muted])).toEqual([]);
+    expect(reminders([match()], [muted], K - 10 * 60_000)).toEqual([]);
+    // Other kinds still on.
+    expect(liveNotes(m, snapshot('live', 1, 0, e1), snapshot('post', 1, 0, e1), e1, [muted]).map((o) => o.msg.title)).toEqual(['🏁 סיום']);
+    // Both teams are favourites and only one is switched off: still sent.
+    const both = fan({ favorites: new Set([3, 9]), opts: { ...DEFAULT_PUSH_OPTS, muted: { '3': ['goals'] } } });
+    expect(liveNotes(m, snapshot('live', 0, 0, []), snapshot('live', 1, 0, e1), e1, [both])).toHaveLength(1);
+  });
+});

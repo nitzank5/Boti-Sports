@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LeagueKey, Match, MatchTeam, TodayResponse, UpcomingResponse } from '../../shared/types';
-import { DAY_RANGE, LEAGUE_KEYS, LEAGUES } from '../../shared/types';
+import type { CompKey, Match, MatchTeam, TodayResponse, UpcomingResponse } from '../../shared/types';
+import { COMP_KEYS, COMPS, DAY_RANGE } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { openMatch, openSheet } from '../lib/sheets';
@@ -46,7 +46,7 @@ export default function Today() {
   const onTv = filtered ? all.filter((m) => m.channels.length > 0 || isFav(m)) : all;
   const hidden = all.length - onTv.length;
   const visible = showAll ? all : onTv;
-  const groups = LEAGUE_KEYS.map((l) => ({ league: l, matches: visible.filter((m) => m.league === l) })).filter((g) => g.matches.length > 0);
+  const groups = COMP_KEYS.map((l) => ({ league: l, matches: visible.filter((m) => m.league === l) })).filter((g) => g.matches.length > 0);
 
   // One card per favorite team: its match today (live / later / finished), else its next match.
   const cards: { teamId: number; match: Match }[] = [];
@@ -183,12 +183,12 @@ function DateStrip({ day, today, onPick }: { day: string; today: string; onPick:
 /** The date strip is sticky above; league headers stick just below it. */
 const UNDER_STRIP = { top: 'calc(env(safe-area-inset-top) + var(--strip-h, 3.5rem) - 1px)' };
 
-function LeagueGroup({ league, matches, isFav, favs, tv }: { league: LeagueKey; matches: Match[]; isFav: (m: Match) => boolean; favs: Set<number>; tv: boolean }) {
+function LeagueGroup({ league, matches, isFav, favs, tv }: { league: CompKey; matches: Match[]; isFav: (m: Match) => boolean; favs: Set<number>; tv: boolean }) {
   const rounds = [...new Set(matches.map((m) => m.round).filter(Boolean))];
   return (
     <section className="mb-4">
       <h2 style={UNDER_STRIP} className="sticky z-[5] -mx-3 flex items-baseline gap-2 bg-page px-4 py-1.5">
-        <span className="text-sm font-extrabold">{LEAGUES[league].name}</span>
+        <span className="text-sm font-extrabold">{COMPS[league].name}</span>
         {rounds.length === 1 && <span className="text-xs text-slate-500">{rounds[0]}</span>}
       </h2>
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm">

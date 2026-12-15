@@ -3,11 +3,12 @@
 //   Found in the JS of https://www.one.co.il/Soccer/League/1
 // Times are naive Asia/Jerusalem. Unplayed scores are -1.
 // If ONE changes its format, only this file needs fixing (see README).
-import type { LeaderEntry, LeagueKey, Match, StandingRow } from '../../../shared/types';
+import type { CompKey, LeaderEntry, Match, StandingRow } from '../../../shared/types';
 import { fetchJson } from '../http';
 import { jerusalemLocalToIso } from '../time';
 
-export const ONE_LEAGUE_IDS: Record<LeagueKey, number> = { isr: 1, epl: 5, ucl: 14 };
+// Ids from ONE's team pages (leagueId of each match).
+export const ONE_LEAGUE_IDS: Record<CompKey, number> = { isr: 1, epl: 5, ucl: 14, uel: 711, uecl: 1103, cup: 699, toto: 667 };
 
 interface RawTeam { id: number; name: string; shortName?: string; logo?: string; score?: number }
 interface RawMatch {
@@ -62,7 +63,7 @@ const shortOf = (t: RawTeam) => {
 };
 const score = (n: number | undefined) => (typeof n === 'number' && n >= 0 ? n : null);
 
-export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
+export function parseOneLeague(raw: RawLeague, league: CompKey): OneLeague {
   if (!raw?.info || typeof raw.matches !== 'object') throw new Error('unexpected ONE league format');
   const teams = new Map<number, { id: number; name: string; shortName: string }>();
   const addTeam = (t: RawTeam) =>
@@ -134,7 +135,7 @@ export function parseOneLeague(raw: RawLeague, league: LeagueKey): OneLeague {
 }
 
 // ONE's origin can take 15-20s when its CDN copy has expired, hence the long timeout.
-export async function fetchOneLeague(league: LeagueKey, timeoutMs = 20000): Promise<OneLeague> {
+export async function fetchOneLeague(league: CompKey, timeoutMs = 20000): Promise<OneLeague> {
   const raw = await fetchJson<RawLeague>(`https://www.one.co.il/api/league/${ONE_LEAGUE_IDS[league]}`, { timeoutMs });
   return parseOneLeague(raw, league);
 }

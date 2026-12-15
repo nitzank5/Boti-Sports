@@ -298,7 +298,7 @@ describe('team matches and form', () => {
     expect(ms[0].competition).toBe('ליגת העל');
     expect([ms[1].home.score, ms[1].away.score]).toEqual([1, 3]);
     expect(ms[0].hasPage).toBe(true);
-    expect(ms[1].hasPage).toBe(false); // cup
+    expect(ms[1].hasPage).toBe(true); // State Cup: covered since the cups were added
     expect(ms[4].home.score).toBeNull();
   });
   it('form: from the team view, oldest first, shoot-out counts as draw', async () => {
