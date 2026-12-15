@@ -46,11 +46,11 @@ export function isSubscription(v: unknown): v is PushSubscriptionJson {
   );
 }
 
-/** What a notification carries to the service worker. */
 /** News notifications: at most this many a day per device, and none at night (Jerusalem time). */
 export const NEWS_PER_DAY = 6;
 export const NEWS_QUIET = { from: 23, to: 7 } as const;
 
+/** What a notification carries to the service worker. */
 export interface PushMessage {
   title: string;
   body: string;
