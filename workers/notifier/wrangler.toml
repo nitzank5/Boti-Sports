@@ -1,4 +1,5 @@
 # Nitzo Sports notifier — a separate Worker (Cloudflare Pages has no scheduled jobs).
+# Build settings in Cloudflare: root directory workers/notifier, deploy command "npx wrangler deploy".
 # Deployed by Cloudflare from this folder ("Import a repository", root directory workers/notifier).
 # The Worker name in Cloudflare must be exactly "nitzo-notifier".
 name = "nitzo-notifier"
