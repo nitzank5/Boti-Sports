@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { PushInfo, PushOpts } from '../../shared/push';
+import { REMIND_CHOICES } from '../../shared/push';
 import { MAX_CALENDAR_TEAMS, TEAMS } from '../../shared/teams';
 import { joinWithCode, useAccount } from '../lib/account';
 import { useFavorites } from '../lib/favorites';
 import { openSheet } from '../lib/sheets';
 import { setFontSize, useFontSize, type FontSize } from '../lib/fontSize';
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme';
+import { disablePush, enablePush, getPushInfo, pushSupport, sendTestPush, setPushOpts, usePush } from '../lib/push';
 import { BackChevron } from './icons';
 import { SheetFrame } from './Sheet';
 import { Segmented } from './ui';
@@ -52,6 +55,7 @@ export default function SettingsSheet() {
       </button>
       <p className="mt-1 text-xs text-slate-500">הקבוצות מודגשות במשחקים, בטבלאות ובחדשות.</p>
 
+      <PushSection favCount={favs.size} />
       <CalendarSection favs={favs} />
       <SyncSection />
     </SheetFrame>
@@ -164,6 +168,101 @@ function CalendarSection({ favs }: { favs: Set<number> }) {
           {favs.size > MAX_CALENDAR_TEAMS && ` נכללות עד ${MAX_CALENDAR_TEAMS} קבוצות.`}
         </p>
       </div>
+    </>
+  );
+}
+
+const TOGGLES: { key: keyof Omit<PushOpts, 'remind'>; label: string }[] = [
+  { key: 'lineup', label: 'ההרכבים פורסמו' },
+  { key: 'goals', label: 'גול' },
+  { key: 'reds', label: 'כרטיס אדום' },
+  { key: 'final', label: 'סיום משחק' },
+];
+
+/** Push notifications for the favourite teams, on this device. */
+function PushSection({ favCount }: { favCount: number }) {
+  const { on, permission, opts } = usePush();
+  const support = pushSupport();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [info, setInfo] = useState<PushInfo | null>(null);
+  useEffect(() => {
+    if (on) void getPushInfo().then(setInfo);
+  }, [on]);
+  const notifierUp = !!info?.notifierLastRun && Date.now() - info.notifierLastRun < 5 * 60_000;
+
+  const turnOn = async () => {
+    setBusy(true);
+    setMsg(null);
+    const r = await enablePush();
+    setBusy(false);
+    if (r === 'denied') setMsg('ההתראות חסומות. אפשר לאשר אותן בהגדרות הטלפון ← התראות.');
+    if (r === 'error') setMsg('לא הצלחתי להפעיל. נסה שוב בעוד רגע.');
+  };
+  const test = async () => {
+    setMsg(null);
+    const r = await sendTestPush();
+    setMsg(r === 'ok' ? 'נשלחה התראת בדיקה. היא אמורה להגיע תוך כמה שניות.' : r === 'too-soon' ? 'רגע, אפשר שוב בעוד כמה שניות.' : 'השליחה נכשלה. נסה לכבות ולהפעיל מחדש.');
+  };
+  const change = (p: Partial<PushOpts>) => void setPushOpts({ ...opts, ...p });
+
+  return (
+    <>
+      <h3 className="mt-6 mb-1 text-sm font-bold text-slate-700">התראות</h3>
+      <div className="rounded-xl bg-white p-3 shadow-sm">
+        {support === 'ios-install' && (
+          <p className="text-sm">
+            באייפון אפשר לקבל התראות רק מהאפליקציה שבמסך הבית: בספארי ← כפתור השיתוף ← <b>הוספה למסך הבית</b>, ואז לפתוח את Nitzo Sports משם ולחזור לכאן.
+          </p>
+        )}
+        {support === 'unsupported' && <p className="text-sm">הדפדפן הזה לא תומך בהתראות.</p>}
+        {support === 'ok' && !on && (
+          <>
+            <p className="text-sm">
+              תזכורת לפני משחק, הרכבים, גולים, כרטיס אדום וסיום — למשחקים של הקבוצות שלך{favCount > 0 ? ` (${favCount})` : ''}.
+            </p>
+            {permission === 'denied' ? (
+              <p className="mt-2 text-xs text-red-600">ההתראות חסומות לאתר הזה. אפשר לאשר אותן בהגדרות הטלפון (או הדפדפן) ← התראות.</p>
+            ) : (
+              <button type="button" disabled={busy} onClick={turnOn} className="mt-3 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-[#fff] disabled:opacity-50">
+                {busy ? '…' : '🔔 הפעלת התראות במכשיר הזה'}
+              </button>
+            )}
+          </>
+        )}
+        {support === 'ok' && on && (
+          <>
+            {favCount === 0 && <p className="mb-2 text-xs text-red-600">לא נבחרו קבוצות, אז אין על מה להתריע. בחר קבוצות למעלה.</p>}
+            <label className="flex items-center justify-between gap-2 py-1.5 text-sm">
+              <span>תזכורת לפני משחק</span>
+              <select
+                value={opts.remind}
+                onChange={(e) => change({ remind: Number(e.target.value) })}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm"
+              >
+                {REMIND_CHOICES.map((n) => (
+                  <option key={n} value={n}>{n === 0 ? 'בלי' : n === 60 ? 'שעה לפני' : `${n} דק׳ לפני`}</option>
+                ))}
+              </select>
+            </label>
+            {TOGGLES.map((t) => (
+              <label key={t.key} className="flex items-center justify-between gap-2 border-t border-slate-100 py-1.5 text-sm">
+                <span>{t.label}</span>
+                <input type="checkbox" checked={opts[t.key]} onChange={(e) => change({ [t.key]: e.target.checked })} className="h-5 w-5 accent-brand-600" />
+              </label>
+            ))}
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={test} className="flex-1 rounded-lg bg-slate-100 py-2 text-sm font-medium">שליחת התראת בדיקה</button>
+              <button type="button" onClick={() => void disablePush()} className="rounded-lg px-3 py-2 text-sm text-slate-500">כיבוי</button>
+            </div>
+            {info && !notifierUp && (
+              <p className="mt-2 text-xs text-amber-700">שרת ההתראות עוד לא פעיל: התראת בדיקה תעבוד, תזכורות וגולים עוד לא.</p>
+            )}
+          </>
+        )}
+        {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}
+      </div>
+      {support === 'ok' && <p className="mt-1 text-xs text-slate-500">במכשיר הזה בלבד. בכל מכשיר מפעילים בנפרד.</p>}
     </>
   );
 }

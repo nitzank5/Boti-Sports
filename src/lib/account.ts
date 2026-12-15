@@ -25,7 +25,7 @@ const set = (s: Partial<AccountState>) => {
   listeners.forEach((l) => l());
 };
 
-function userId(): string {
+export function userId(): string {
   let id = localStorage.getItem(ID_KEY);
   if (!id) {
     id = crypto.randomUUID();

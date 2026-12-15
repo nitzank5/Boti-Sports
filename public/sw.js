@@ -54,3 +54,36 @@ async function pruneStatic() {
   const keys = await c.keys();
   for (const k of keys.slice(0, Math.max(0, keys.length - 30))) await c.delete(k);
 }
+
+// ---- Push notifications (sent by the notifier Worker, see README) ----
+self.addEventListener('push', (e) => {
+  let msg = { title: 'Nitzo Sports', body: '' };
+  try {
+    msg = { ...msg, ...e.data.json() };
+  } catch {
+    if (e.data) msg.body = e.data.text();
+  }
+  e.waitUntil(
+    self.registration.showNotification(msg.title, {
+      body: msg.body,
+      tag: msg.tag,
+      renotify: !!msg.tag, // a new goal in the same match still buzzes
+      icon: '/icons/icon-192.png',
+      lang: 'he',
+      dir: 'rtl',
+      data: { url: msg.url || '/#today' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/#today', self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (open) return open.navigate(url).then((c) => (c || open).focus());
+      return self.clients.openWindow(url);
+    }),
+  );
+});

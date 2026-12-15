@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -9,7 +11,14 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["@cloudflare/workers-types"]
+    "types": [
+      "@cloudflare/workers-types"
+    ]
   },
-  "include": ["./**/*.ts", "../shared/**/*.ts", "../data/*.json"]
+  "include": [
+    "./**/*.ts",
+    "../shared/**/*.ts",
+    "../data/*.json",
+    "../workers/**/*.ts"
+  ]
 }

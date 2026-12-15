@@ -1,0 +1,59 @@
+// Push notifications: what each device asked for. Saved per device (one browser subscription).
+
+export const REMIND_CHOICES = [0, 15, 30, 45, 60] as const; // minutes before kickoff; 0 = off
+
+export interface PushOpts {
+  remind: number; // one of REMIND_CHOICES
+  lineup: boolean; // lineups are out
+  goals: boolean;
+  reds: boolean;
+  final: boolean; // final whistle
+}
+
+export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true };
+
+export function sanitizePushOpts(v: unknown): PushOpts {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const bool = (k: keyof PushOpts) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : (DEFAULT_PUSH_OPTS[k] as boolean));
+  return {
+    remind: (REMIND_CHOICES as readonly number[]).includes(o.remind as number) ? (o.remind as number) : DEFAULT_PUSH_OPTS.remind,
+    lineup: bool('lineup'),
+    goals: bool('goals'),
+    reds: bool('reds'),
+    final: bool('final'),
+  };
+}
+
+/** A browser PushSubscription as JSON (subscription.toJSON()). */
+export interface PushSubscriptionJson {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+export function isSubscription(v: unknown): v is PushSubscriptionJson {
+  const s = v as PushSubscriptionJson;
+  return (
+    !!s &&
+    typeof s.endpoint === 'string' &&
+    /^https:\/\/[^/\s]+\//.test(s.endpoint) &&
+    s.endpoint.length < 1000 &&
+    typeof s.keys?.p256dh === 'string' &&
+    typeof s.keys?.auth === 'string' &&
+    /^[A-Za-z0-9_-]{80,100}$/.test(s.keys.p256dh) &&
+    /^[A-Za-z0-9_-]{16,30}$/.test(s.keys.auth)
+  );
+}
+
+/** What a notification carries to the service worker. */
+export interface PushMessage {
+  title: string;
+  body: string;
+  tag?: string; // same tag replaces the previous notification (e.g. the score of one match)
+  url?: string; // opened on tap
+}
+
+/** GET /api/push */
+export interface PushInfo {
+  publicKey: string; // VAPID public key (base64url), for pushManager.subscribe
+  notifierLastRun: number | null; // ms; when the scheduled sender last ran (null = never)
+}

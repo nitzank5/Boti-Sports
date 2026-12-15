@@ -1,0 +1,21 @@
+# Nitzo Sports notifier — a separate Worker (Cloudflare Pages has no scheduled jobs).
+# Deployed by Cloudflare from this folder ("Import a repository", root directory workers/notifier).
+# The Worker name in Cloudflare must be exactly "nitzo-notifier".
+name = "nitzo-notifier"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "boti-sports"
+database_id = "69ac552e-70ac-4eb3-b4e8-bdb9efd354cf"
+
+[vars]
+SITE = "https://boti-sports.pages.dev"
+
+[observability]
+enabled = true
