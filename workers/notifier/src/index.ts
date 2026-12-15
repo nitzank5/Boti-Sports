@@ -2,16 +2,17 @@
 // notifications to the devices saved by the site (D1, same database as the site).
 // It reads match data from the site's own API (already cached and corrected there), so it
 // stays small: no scraping here. See README "התראות".
-import type { MatchDetailResponse, TodayResponse, Match } from '../../../shared/types';
+import type { MatchDetailResponse, NewsResponse, TodayResponse, Match } from '../../../shared/types';
 import { sanitizePushOpts } from '../../../shared/push';
 import { sanitizePrefs } from '../../../shared/prefs';
 import { pushSchema, sendPush, vapidKeys, VAPID_SUBJECT, type SubRow } from '../../../functions/_lib/webpush';
 import { jerusalemDate, addDays } from '../../../functions/_lib/time';
-import { lineupNotes, liveNotes, needsDetail, reminders, snapshot, type Outgoing, type Recipient, type Snapshot } from './plan';
+import { isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
 
 interface Env {
   DB: D1Database;
   SITE: string; // https://boti-sports.pages.dev
+  NEWS_EVERY_MIN?: string; // how often to look for news (default 5)
 }
 
 const getJson = async <T>(url: string): Promise<T | null> => {
@@ -34,7 +35,7 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   await db.prepare("INSERT OR REPLACE INTO push_meta (k, v) VALUES ('last_run', ?)").bind(String(now)).run();
 
   const rows = (
-    await db.prepare('SELECT s.endpoint, s.user_id, s.p256dh, s.auth, s.opts, u.prefs FROM push_subs s LEFT JOIN users u ON u.id = s.user_id').all<SubRow>()
+    await db.prepare('SELECT s.endpoint, s.user_id, s.p256dh, s.auth, s.opts, s.created_at, u.prefs FROM push_subs s LEFT JOIN users u ON u.id = s.user_id').all<SubRow>()
   ).results;
   if (rows.length === 0) return { sent: 0, failed: 0 };
   const subs = await Promise.all(
@@ -44,12 +45,30 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
         id: await shortHash(r.endpoint),
         opts: sanitizePushOpts(JSON.parse(r.opts)),
         favorites: new Set(r.prefs ? sanitizePrefs(JSON.parse(r.prefs)).favorites : []),
-      } satisfies Recipient,
+        since: r.created_at,
+      } satisfies Recipient & { since: number },
     })),
   );
   const recipients = subs.map((s) => s.rec);
   const allFavs = new Set(recipients.flatMap((r) => [...r.favorites]));
   if (allFavs.size === 0) return { sent: 0, failed: 0 };
+
+  const out: Outgoing[] = [];
+  const newsTitles = new Map<Outgoing, string>();
+  const updates: D1PreparedStatement[] = [];
+
+  // News about my teams: every few minutes (the site refreshes its news every 10).
+  const every = Math.max(1, Number(env.NEWS_EVERY_MIN) || 5);
+  if (new Date(now).getUTCMinutes() % every === 0 && !isQuietHour(now) && recipients.some((r) => r.opts.news && r.favorites.size > 0)) {
+    const news = await getJson<NewsResponse>(`${env.SITE}/api/news?league=all`);
+    if (news) {
+      const sent = (await db.prepare('SELECT rid, title, at FROM push_news WHERE at > ?').bind(now - 24 * 3600_000).all<SentNews>()).results;
+      for (const o of newsNotes(news.items, subs.map((x) => x.rec), sent, now)) {
+        out.push(o);
+        newsTitles.set(o, o.title);
+      }
+    }
+  }
 
   // Today's matches (live-corrected by the site). Late in the evening, also tomorrow's (reminders after midnight).
   const today = jerusalemDate(new Date(now));
@@ -58,17 +77,14 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   const seen = new Map<number, Match>();
   for (const l of await Promise.all(lists)) for (const m of l?.matches ?? []) if (!seen.has(m.id)) seen.set(m.id, m);
   const mine = [...seen.values()].filter((m) => allFavs.has(m.home.id) || allFavs.has(m.away.id));
-  if (mine.length === 0) return { sent: 0, failed: 0 };
-
-  const out: Outgoing[] = reminders(mine, recipients, now);
+  out.push(...reminders(mine, recipients, now));
 
   // Saved state of these matches.
   const ids = mine.map((m) => m.id);
   const states = new Map<number, Snapshot>();
-  const st = await db.prepare(`SELECT match_id, state FROM push_state WHERE match_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ match_id: number; state: string }>();
+  const st = ids.length === 0 ? { results: [] as { match_id: number; state: string }[] } : await db.prepare(`SELECT match_id, state FROM push_state WHERE match_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ match_id: number; state: string }>();
   for (const r of st.results) states.set(r.match_id, JSON.parse(r.state));
 
-  const updates: D1PreparedStatement[] = [];
   await Promise.all(
     mine
       .filter((m) => needsDetail(m, now, states.get(m.id) ?? null))
@@ -111,6 +127,8 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
         if (res === 'ok') {
           sent++;
           if (o.key) updates.push(db.prepare('INSERT OR REPLACE INTO push_sent (key, at) VALUES (?, ?)').bind(o.key, now));
+          const title = newsTitles.get(o);
+          if (title) updates.push(db.prepare('INSERT INTO push_news (rid, title, at) VALUES (?, ?, ?)').bind(o.to.id, title, now));
         } else {
           failed++;
           if (res === 'gone') gone.add(row.endpoint);
@@ -122,13 +140,14 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   // Housekeeping.
   updates.push(db.prepare('DELETE FROM push_sent WHERE at < ?').bind(now - 4 * 86400_000));
   updates.push(db.prepare('DELETE FROM push_state WHERE at < ?').bind(now - 3 * 86400_000));
+  updates.push(db.prepare('DELETE FROM push_news WHERE at < ?').bind(now - 2 * 86400_000));
   await db.batch(updates);
   return { sent, failed };
 }
 
 export default {
-  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(run(env).then((r) => r.sent + r.failed > 0 && console.log(`sent ${r.sent}, failed ${r.failed}`)));
+  async scheduled(e: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(run(env, e.scheduledTime).then((r) => r.sent + r.failed > 0 && console.log(`sent ${r.sent}, failed ${r.failed}`)));
   },
   // Visiting the worker's address shows that it is alive; it never sends from here.
   async fetch(_req: Request, env: Env) {

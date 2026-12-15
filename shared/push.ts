@@ -8,9 +8,10 @@ export interface PushOpts {
   goals: boolean;
   reds: boolean;
   final: boolean; // final whistle
+  news: boolean; // articles about my teams
 }
 
-export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true };
+export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true, news: true };
 
 export function sanitizePushOpts(v: unknown): PushOpts {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
@@ -21,6 +22,7 @@ export function sanitizePushOpts(v: unknown): PushOpts {
     goals: bool('goals'),
     reds: bool('reds'),
     final: bool('final'),
+    news: bool('news'),
   };
 }
 
@@ -45,6 +47,10 @@ export function isSubscription(v: unknown): v is PushSubscriptionJson {
 }
 
 /** What a notification carries to the service worker. */
+/** News notifications: at most this many a day per device, and none at night (Jerusalem time). */
+export const NEWS_PER_DAY = 6;
+export const NEWS_QUIET = { from: 23, to: 7 } as const;
+
 export interface PushMessage {
   title: string;
   body: string;

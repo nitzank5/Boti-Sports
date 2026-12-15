@@ -125,6 +125,8 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS push_sent (key TEXT PRIMARY KEY, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS push_state (match_id INTEGER PRIMARY KEY, state TEXT NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS push_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS push_news (rid TEXT NOT NULL, title TEXT NOT NULL, at INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS push_news_rid ON push_news (rid, at)',
 ].join('\n');
 
 let schemaReady: Promise<unknown> | null = null;
@@ -157,6 +159,7 @@ export interface SubRow {
   p256dh: string;
   auth: string;
   opts: string;
+  created_at: number;
   prefs: string | null; // users.prefs (favorites), joined
 }
 

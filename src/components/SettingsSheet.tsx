@@ -177,6 +177,7 @@ const TOGGLES: { key: keyof Omit<PushOpts, 'remind'>; label: string }[] = [
   { key: 'goals', label: 'גול' },
   { key: 'reds', label: 'כרטיס אדום' },
   { key: 'final', label: 'סיום משחק' },
+  { key: 'news', label: 'חדשות על הקבוצות שלי' },
 ];
 
 /** Push notifications for the favourite teams, on this device. */
@@ -219,7 +220,7 @@ function PushSection({ favCount }: { favCount: number }) {
         {support === 'ok' && !on && (
           <>
             <p className="text-sm">
-              תזכורת לפני משחק, הרכבים, גולים, כרטיס אדום וסיום — למשחקים של הקבוצות שלך{favCount > 0 ? ` (${favCount})` : ''}.
+              תזכורת לפני משחק, הרכבים, גולים, כרטיס אדום, סיום וחדשות — על הקבוצות שלך{favCount > 0 ? ` (${favCount})` : ''}.
             </p>
             {permission === 'denied' ? (
               <p className="mt-2 text-xs text-red-600">ההתראות חסומות לאתר הזה. אפשר לאשר אותן בהגדרות הטלפון (או הדפדפן) ← התראות.</p>
@@ -251,6 +252,7 @@ function PushSection({ favCount }: { favCount: number }) {
                 <input type="checkbox" checked={opts[t.key]} onChange={(e) => change({ [t.key]: e.target.checked })} className="h-5 w-5 accent-brand-600" />
               </label>
             ))}
+            {opts.news && <p className="text-[0.6875rem] text-slate-400">חדשות: עד 6 ביום, לא בין 23:00 ל-07:00, וכתבה שמופיעה בכמה אתרים — פעם אחת.</p>}
             <div className="mt-2 flex gap-2">
               <button type="button" onClick={test} className="flex-1 rounded-lg bg-slate-100 py-2 text-sm font-medium">שליחת התראת בדיקה</button>
               <button type="button" onClick={() => void disablePush()} className="rounded-lg px-3 py-2 text-sm text-slate-500">כיבוי</button>

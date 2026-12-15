@@ -72,3 +72,38 @@ describe('notifier', () => {
     expect(liveNotes(m, snapshot('live', 0, 0, []), snapshot('live', 1, 0, e1), e1, [fan({ favorites: new Set([1]) })])).toEqual([]);
   });
 });
+
+describe('news notifications', async () => {
+  const { newsNotes, sameStory, isQuietHour } = await import('../workers/notifier/src/plan');
+  const NOON = Date.parse('2026-12-15T10:00:00Z'); // 12:00 Jerusalem
+  const item = (id: string, title: string, minsAgo: number, summary = '') => ({ id, title, summary, publishedAt: new Date(NOON - minsAgo * 60_000).toISOString() });
+  const r = (o: Partial<Recipient> = {}) => ({ ...fan(o), since: 0 });
+
+  it('sends new articles naming my team, once per story, not old ones', () => {
+    const items = [
+      item('one:1', 'דור פרץ הוביל את מכבי ת"א לניצחון', 20),
+      item('sport1:9', 'דור פרץ הוביל את מכבי תל אביב לניצחון', 10), // same story, other site
+      item('one:2', 'הפועל חיפה הודיעה על מאמן חדש', 5),
+      item('one:3', 'מכבי ת"א: עוד פרטים על החוזה', 200), // too old
+    ];
+    const out = newsNotes(items, [r()], [], NOON);
+    expect(out.map((o) => o.key)).toEqual(['n:one:1:a1']);
+    expect(out[0].msg).toMatchObject({ title: '📰 מכבי ת"א', body: 'דור פרץ הוביל את מכבי ת"א לניצחון', url: '/?news=one%3A1#news' });
+  });
+
+  it('respects the daily cap, quiet hours, the option and the subscription time', () => {
+    const items = [item('x:1', 'מכבי ת"א ניצחה', 5)];
+    const sent = Array.from({ length: 6 }, (_, i) => ({ rid: 'a1', title: `כתבה ${i}`, at: NOON - i * 3600_000 }));
+    expect(newsNotes(items, [r()], sent, NOON)).toEqual([]);
+    expect(isQuietHour(Date.parse('2026-12-15T22:30:00Z'))).toBe(true); // 00:30
+    expect(isQuietHour(NOON)).toBe(false);
+    expect(newsNotes(items, [r()], [], Date.parse('2026-12-15T22:30:00Z'))).toEqual([]);
+    expect(newsNotes(items, [r({ opts: { ...DEFAULT_PUSH_OPTS, news: false } })], [], NOON)).toEqual([]);
+    expect(newsNotes(items, [{ ...fan(), since: NOON }], [], NOON)).toEqual([]);
+  });
+
+  it('tells the same story apart from a different one', () => {
+    expect(sameStory('דור פרץ הוביל את מכבי ת"א לניצחון', 'דור פרץ הוביל את מכבי תל אביב לניצחון גדול')).toBe(true);
+    expect(sameStory('מכבי ת"א ניצחה את בית"ר', 'מכבי ת"א החתימה שוער חדש')).toBe(false);
+  });
+});

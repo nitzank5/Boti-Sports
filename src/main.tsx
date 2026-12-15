@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { startSync } from './lib/account';
 import { refreshPush } from './lib/push';
-import { openMatch } from './lib/sheets';
+import { openArticle, openMatch } from './lib/sheets';
+import type { NewsResponse } from '../shared/types';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -24,4 +25,16 @@ const fromPush = Number(new URLSearchParams(location.search).get('match'));
 if (fromPush > 0) {
   history.replaceState(null, '', `/${location.hash || '#today'}`);
   setTimeout(() => openMatch(fromPush), 0);
+}
+// Opened from a news notification: /?news=<id>#news opens that article's preview.
+const newsId = new URLSearchParams(location.search).get('news');
+if (newsId) {
+  history.replaceState(null, '', '/#news');
+  fetch('/api/news?league=all')
+    .then((r) => (r.ok ? (r.json() as Promise<NewsResponse>) : null))
+    .then((d) => {
+      const item = d?.items.find((i) => i.id === newsId);
+      if (item) openArticle(item);
+    })
+    .catch(() => {});
 }

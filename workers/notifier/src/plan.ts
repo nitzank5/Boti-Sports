@@ -1,5 +1,7 @@
 // What to send, decided from plain data (no I/O here, so it is easy to test).
 import type { PushMessage, PushOpts } from '../../../shared/push';
+import { NEWS_PER_DAY, NEWS_QUIET } from '../../../shared/push';
+import { mentionsAnyTeam, norm, TEAMS } from '../../../shared/teams';
 import type { Match, MatchEvent } from '../../../shared/types';
 import { LEAGUES } from '../../../shared/types';
 
@@ -116,6 +118,85 @@ export function liveNotes(m: Match, prev: Snapshot | null, cur: Snapshot, events
   for (const r of recipients) {
     if (!follows(r, m)) continue;
     for (const x of msgs) if (r.opts[x.flag]) out.push({ key: null, to: r, msg: x.msg });
+  }
+  return out;
+}
+
+// ---- News about my teams -----------------------------------------------------
+
+export interface NewsCandidate {
+  id: string;
+  title: string;
+  summary: string;
+  publishedAt: string;
+}
+
+/** A news notification already sent to a device (push_news), for the daily cap and repeats. */
+export interface SentNews {
+  rid: string;
+  title: string;
+  at: number;
+}
+
+const NEWS_MAX_AGE_MS = 90 * 60_000;
+
+/** Words of a headline, for "same story from another site" checks. */
+const words = (s: string) => new Set(norm(s).split(' ').filter((w) => w.length >= 3));
+export function sameStory(a: string, b: string): boolean {
+  const x = words(a);
+  const y = words(b);
+  if (x.size === 0 || y.size === 0) return false;
+  let both = 0;
+  for (const w of x) if (y.has(w)) both++;
+  return both / Math.min(x.size, y.size) >= 0.6;
+}
+
+const jerusalemHour = (t: number) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t)));
+export const isQuietHour = (t: number) => {
+  const h = jerusalemHour(t);
+  return h >= NEWS_QUIET.from || h < NEWS_QUIET.to;
+};
+
+/**
+ * New articles (last 90 minutes, published after the device subscribed) that name one of its
+ * teams in the headline or summary. Not at night, at most NEWS_PER_DAY a day, and one story once
+ * even when several sites report it.
+ */
+export function newsNotes(
+  items: NewsCandidate[],
+  recipients: (Recipient & { since: number })[],
+  sent: SentNews[],
+  now: number,
+): (Outgoing & { title: string })[] {
+  if (isQuietHour(now)) return [];
+  const fresh = items
+    .filter((i) => {
+      const t = Date.parse(i.publishedAt);
+      return t <= now + 5 * 60_000 && now - t <= NEWS_MAX_AGE_MS;
+    })
+    .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  const out: (Outgoing & { title: string })[] = [];
+  for (const r of recipients) {
+    if (!r.opts.news || r.favorites.size === 0) continue;
+    const mine = sent.filter((s) => s.rid === r.id);
+    const titles = mine.filter((s) => now - s.at < 12 * 3600_000).map((s) => s.title);
+    let budget = NEWS_PER_DAY - mine.filter((s) => now - s.at < 24 * 3600_000).length;
+    const teams = TEAMS.filter((t) => r.favorites.has(t.id));
+    for (const i of fresh) {
+      if (budget <= 0) break;
+      if (Date.parse(i.publishedAt) < r.since) continue;
+      const team = teams.find((t) => mentionsAnyTeam(i.title, [t])) ?? teams.find((t) => mentionsAnyTeam(i.summary, [t]));
+      if (!team) continue;
+      if (titles.some((t) => t === i.title || sameStory(t, i.title))) continue;
+      titles.push(i.title);
+      budget--;
+      out.push({
+        key: `n:${i.id}:${r.id}`,
+        to: r,
+        title: i.title,
+        msg: { title: `📰 ${team.name}`, body: i.title, tag: `news-${i.id}`, url: `/?news=${encodeURIComponent(i.id)}#news` },
+      });
+    }
   }
   return out;
 }
