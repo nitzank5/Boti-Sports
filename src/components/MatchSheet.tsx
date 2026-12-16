@@ -5,7 +5,8 @@ import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtDay, fmtTime, jerusalemYmd } from '../lib/format';
 import { openTeam } from '../lib/sheets';
-import { SheetFrame } from './Sheet';
+import { matchShareText } from '../lib/share';
+import { SheetFrame, WhatsAppButton } from './Sheet';
 import { LoadError, Logo, Skeleton, SourceNotice } from './ui';
 
 /** One match: score, timeline and lineups. Refreshes while live, and before kickoff (lineups). */
@@ -20,6 +21,7 @@ export default function MatchSheet({ id }: { id: number }) {
   return (
     <SheetFrame
       label={m ? `${m.home.name} - ${m.away.name}` : 'משחק'}
+      actions={m && <WhatsAppButton text={matchShareText(m)} />}
       title={m ? <Scoreboard data={data!} fav={(tid) => favs.has(tid)} /> : <div className="h-24" />}
     >
       <SourceNotice sources={stored ? undefined : data?.sources} />

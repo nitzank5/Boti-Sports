@@ -3,7 +3,8 @@ import { LEAGUES } from '../../shared/types';
 import { useApi, useNow } from '../lib/api';
 import { fmtAgo } from '../lib/format';
 import { nextFontSize, useFontSize } from '../lib/fontSize';
-import { SheetFrame } from './Sheet';
+import { articleShareText } from '../lib/share';
+import { SheetFrame, WhatsAppButton } from './Sheet';
 
 const hasOpening = (id: string) => id.startsWith('sport1:');
 
@@ -22,6 +23,8 @@ export default function ArticleSheet({ item }: { item: NewsItem }) {
       label="תצוגה מקדימה של כתבה"
       title={null}
       actions={
+        <>
+        <WhatsAppButton text={articleShareText(item)} />
         <button
           type="button"
           onClick={nextFontSize}
@@ -32,6 +35,7 @@ export default function ArticleSheet({ item }: { item: NewsItem }) {
           <span className="text-lg">א</span>
           {fontSize !== 'normal' && <span className="mr-1 text-xs text-brand-600">{fontSize === 'large' ? '+' : '++'}</span>}
         </button>
+        </>
       }
     >
       {item.image && (
