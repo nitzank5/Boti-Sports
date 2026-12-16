@@ -1,8 +1,8 @@
 import type { LeagueKey, NewsResponse } from '../../shared/types';
 import { LEAGUE_KEYS, LEAGUES } from '../../shared/types';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { startNewsVisit } from '../lib/newsSeen';
-import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
+import { mainTeam } from '../../shared/teams';
 import { useApi, useNow, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
@@ -20,8 +20,11 @@ export default function News() {
   const favs = useFavorites();
   const [mine, setMine] = useStored('news-mine', 'off', ['on', 'off'] as const);
   const onlyMine = mine === 'on' && favs.size > 0;
-  const favTeams = useMemo(() => TEAMS.filter((t) => favs.has(t.id)), [favs]);
-  const items = (data?.items ?? []).filter((n) => !onlyMine || mentionsAnyTeam(`${n.title} ${n.summary}`, favTeams));
+  const items = (data?.items ?? []).filter((n) => {
+    if (!onlyMine) return true;
+    const team = mainTeam(n.title, n.summary);
+    return !!team && favs.has(team.id);
+  });
 
   return (
     <>

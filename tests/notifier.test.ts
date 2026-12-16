@@ -102,6 +102,16 @@ describe('news notifications', async () => {
     expect(newsNotes(items, [{ ...fan(), since: NOON }], [], NOON)).toEqual([]);
   });
 
+  it('an article about another team that names mine as the opponent is not mine', () => {
+    const hapoel = { ...fan({ favorites: new Set([5]) }), since: 0 };
+    const items = [
+      item('one:7', 'אוהדי בית"ר ירושלים סגרו חשבון – ולא עם אוהדי הפועל תל אביב', 10),
+      item('one:8', 'הפועל ת"א ניצחה את בית"ר בדרבי', 5),
+      item('one:9', 'סערה במגרש', 3, 'בית"ר זועמת אחרי ההפסד להפועל תל אביב'),
+    ];
+    expect(newsNotes(items, [hapoel], [], NOON).map((o) => o.key)).toEqual(['n:one:8:a1']);
+  });
+
   it('tells the same story apart from a different one', () => {
     expect(sameStory('דור פרץ הוביל את מכבי ת"א לניצחון', 'דור פרץ הוביל את מכבי תל אביב לניצחון גדול')).toBe(true);
     expect(sameStory('מכבי ת"א ניצחה את בית"ר', 'מכבי ת"א החתימה שוער חדש')).toBe(false);
@@ -120,5 +130,15 @@ describe('per-team switches', () => {
     // Both teams are favourites and only one is switched off: still sent.
     const both = fan({ favorites: new Set([3, 9]), opts: { ...DEFAULT_PUSH_OPTS, muted: { '3': ['goals'] } } });
     expect(liveNotes(m, snapshot('live', 0, 0, []), snapshot('live', 1, 0, e1), e1, [both])).toHaveLength(1);
+  });
+});
+
+describe('main team of an article', async () => {
+  const { mainTeam } = await import('../shared/teams');
+  it('is the first team named in the title, else in the summary', () => {
+    expect(mainTeam('אוהדי בית"ר ירושלים סגרו חשבון – ולא עם אוהדי הפועל תל אביב')?.id).toBe(2);
+    expect(mainTeam('ליברפול גברה על ארסנל')?.id).toBe(64);
+    expect(mainTeam('סערה במגרש', 'ארסנל הודיעה על פציעה')?.id).toBe(49);
+    expect(mainTeam('מזג האוויר מחר')).toBeNull();
   });
 });

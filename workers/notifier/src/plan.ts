@@ -2,7 +2,7 @@
 import type { PushMessage, PushOpts } from '../../../shared/push';
 import type { PushKind } from '../../../shared/push';
 import { NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
-import { mentionsAnyTeam, norm, TEAMS } from '../../../shared/teams';
+import { mainTeam, norm } from '../../../shared/teams';
 import type { Match, MatchEvent } from '../../../shared/types';
 import { COMPS } from '../../../shared/types';
 
@@ -183,12 +183,11 @@ export function newsNotes(
     const mine = sent.filter((s) => s.rid === r.id);
     const titles = mine.filter((s) => now - s.at < 12 * 3600_000).map((s) => s.title);
     let budget = NEWS_PER_DAY - mine.filter((s) => now - s.at < 24 * 3600_000).length;
-    const teams = TEAMS.filter((t) => r.favorites.has(t.id) && wantsKind(r.opts, t.id, 'news'));
     for (const i of fresh) {
       if (budget <= 0) break;
       if (Date.parse(i.publishedAt) < r.since) continue;
-      const team = teams.find((t) => mentionsAnyTeam(i.title, [t])) ?? teams.find((t) => mentionsAnyTeam(i.summary, [t]));
-      if (!team) continue;
+      const team = mainTeam(i.title, i.summary);
+      if (!team || !r.favorites.has(team.id) || !wantsKind(r.opts, team.id, 'news')) continue;
       if (titles.some((t) => t === i.title || sameStory(t, i.title))) continue;
       titles.push(i.title);
       budget--;
