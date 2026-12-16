@@ -1,7 +1,7 @@
 // What to send, decided from plain data (no I/O here, so it is easy to test).
 import type { PushMessage, PushOpts } from '../../../shared/push';
 import type { PushKind } from '../../../shared/push';
-import { NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
+import { DIGEST_AT, DIGEST_UNTIL_HOUR, NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
 import { mainTeam, norm } from '../../../shared/teams';
 import type { Match, MatchEvent } from '../../../shared/types';
 import { COMPS } from '../../../shared/types';
@@ -198,6 +198,40 @@ export function newsNotes(
         msg: { title: `📰 ${team.name}`, body: i.title, tag: `news-${i.id}`, url: `/?news=${encodeURIComponent(i.id)}#news` },
       });
     }
+  }
+  return out;
+}
+
+const jerusalemClock = (t: number) => {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)).split(':').map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * Morning summary, once a day per device: today's matches of its teams, with time and channel.
+ * Only on days one of them plays. `today` is the Jerusalem date of `matches` (YYYY-MM-DD).
+ */
+export function digestNotes(matches: Match[], recipients: Recipient[], today: string, now: number): Outgoing[] {
+  const clock = jerusalemClock(now);
+  if (clock < DIGEST_AT.hour * 60 + DIGEST_AT.minute || clock >= DIGEST_UNTIL_HOUR * 60) return [];
+  const upcoming = matches.filter((m) => m.status !== 'post').sort((a, b) => a.kickoff.localeCompare(b.kickoff));
+  const out: Outgoing[] = [];
+  for (const r of recipients) {
+    if (!r.opts.digest) continue;
+    const mine = upcoming.filter((m) => r.favorites.has(m.home.id) || r.favorites.has(m.away.id));
+    if (mine.length === 0) continue;
+    const tv = (m: Match) => (m.channels.length ? ` · 📺 ${m.channels.map((c) => c.name).join(', ')}` : '');
+    const line = (m: Match) => `${fmtTime(m.kickoff)} ${name(m.home)} - ${name(m.away)}${tv(m)}`;
+    out.push({
+      key: `d:${today}:${r.id}`,
+      to: r,
+      msg: {
+        title: mine.length === 1 ? `☀️ היום: ${name(mine[0].home)} - ${name(mine[0].away)}` : `☀️ היום ${mine.length} משחקים של הקבוצות שלך`,
+        body: mine.length === 1 ? `${COMPS[mine[0].league].name} · ${fmtTime(mine[0].kickoff)}${tv(mine[0])}` : mine.map(line).join('\n'),
+        tag: `digest-${today}`,
+        url: mine.length === 1 ? matchUrl(mine[0]) : '/#today',
+      },
+    });
   }
   return out;
 }

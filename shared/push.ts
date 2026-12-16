@@ -13,11 +13,12 @@ export interface PushOpts {
   reds: boolean;
   final: boolean; // final whistle
   news: boolean; // articles about my teams
+  digest: boolean; // morning summary: my teams' matches today
   /** Per team (ONE id): kinds switched off for that team only. Missing = everything on. */
   muted: Record<string, PushKind[]>;
 }
 
-export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true, news: true, muted: {} };
+export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true, news: true, digest: true, muted: {} };
 
 export function sanitizePushOpts(v: unknown): PushOpts {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
@@ -29,6 +30,7 @@ export function sanitizePushOpts(v: unknown): PushOpts {
     reds: bool('reds'),
     final: bool('final'),
     news: bool('news'),
+    digest: bool('digest'),
     muted: sanitizeMuted(o.muted),
   };
 }
@@ -73,6 +75,10 @@ export function isSubscription(v: unknown): v is PushSubscriptionJson {
 /** News notifications: at most this many a day per device, and none at night (Jerusalem time). */
 export const NEWS_PER_DAY = 6;
 export const NEWS_QUIET = { from: 23, to: 7 } as const;
+
+/** Morning summary: sent once a day from this time (Jerusalem), until DIGEST_UNTIL_HOUR. */
+export const DIGEST_AT = { hour: 8, minute: 30 } as const;
+export const DIGEST_UNTIL_HOUR = 11;
 
 /** What a notification carries to the service worker. */
 export interface PushMessage {

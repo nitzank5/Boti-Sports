@@ -33,7 +33,7 @@ describe('web push', () => {
   });
 
   it('keeps only valid options and subscriptions', () => {
-    expect(sanitizePushOpts({ remind: 7, goals: false, x: 1 })).toEqual({ remind: 45, lineup: true, goals: false, reds: true, final: true, news: true, muted: {} });
+    expect(sanitizePushOpts({ remind: 7, goals: false, x: 1 })).toEqual({ remind: 45, lineup: true, goals: false, reds: true, final: true, news: true, digest: true, muted: {} });
     expect(sanitizePushOpts(null).remind).toBe(45);
     expect(sanitizePushOpts({ muted: { '3': ['goals', 'bogus'], x: ['news'], '5': [] } }).muted).toEqual({ '3': ['goals'] });
     const good = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } };

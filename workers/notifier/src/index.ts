@@ -7,7 +7,7 @@ import { sanitizePushOpts } from '../../../shared/push';
 import { sanitizePrefs } from '../../../shared/prefs';
 import { pushSchema, sendPush, vapidKeys, VAPID_SUBJECT, type SubRow } from '../../../functions/_lib/webpush';
 import { jerusalemDate, addDays } from '../../../functions/_lib/time';
-import { isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
+import { digestNotes, isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
 
 interface Env {
   DB: D1Database;
@@ -78,6 +78,7 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   for (const l of await Promise.all(lists)) for (const m of l?.matches ?? []) if (!seen.has(m.id)) seen.set(m.id, m);
   const mine = [...seen.values()].filter((m) => allFavs.has(m.home.id) || allFavs.has(m.away.id));
   out.push(...reminders(mine, recipients, now));
+  out.push(...digestNotes(mine.filter((m) => jerusalemDate(new Date(m.kickoff)) === today), recipients, today, now));
 
   // Saved state of these matches.
   const ids = mine.map((m) => m.id);

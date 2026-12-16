@@ -178,6 +178,7 @@ const TOGGLES: { key: Exclude<keyof PushOpts, 'remind' | 'muted'>; label: string
   { key: 'reds', label: 'כרטיס אדום' },
   { key: 'final', label: 'סיום משחק' },
   { key: 'news', label: 'חדשות על הקבוצות שלי' },
+  { key: 'digest', label: 'סיכום בוקר (08:30): מי משחק היום' },
 ];
 
 /** Push notifications for the favourite teams, on this device. */

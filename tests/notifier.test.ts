@@ -142,3 +142,28 @@ describe('main team of an article', async () => {
     expect(mainTeam('מזג האוויר מחר')).toBeNull();
   });
 });
+
+describe('morning digest', async () => {
+  const { digestNotes } = await import('../workers/notifier/src/plan');
+  const at = (hhmm: string) => Date.parse(`2026-12-15T${hhmm}:00+02:00`); // Jerusalem time
+  const day = '2026-12-15';
+
+  it('sends once a day from 08:30 until 11:00, only when my team plays', () => {
+    expect(digestNotes([match()], [fan()], day, at('08:29'))).toEqual([]);
+    expect(digestNotes([match()], [fan()], day, at('11:00'))).toEqual([]);
+    const [o] = digestNotes([match()], [fan()], day, at('08:30'));
+    expect(o.key).toBe('d:2026-12-15:a1');
+    expect(o.msg).toMatchObject({ title: '☀️ היום: מכבי ת"א - הפועל ב"ש', body: 'ליגת העל · 20:00 · 📺 ספורט 5', url: '/?match=7#today' });
+    expect(digestNotes([match()], [fan({ favorites: new Set([1]) })], day, at('09:00'))).toEqual([]);
+    expect(digestNotes([match()], [fan({ opts: { ...DEFAULT_PUSH_OPTS, digest: false } })], day, at('09:00'))).toEqual([]);
+  });
+
+  it('lists several matches by kickoff time', () => {
+    const late = match();
+    const early = match({ id: 8, kickoff: new Date(K - 3 * 3600_000).toISOString(), channels: [], home: { ...match().away, id: 9 }, away: { ...match().home, id: 4, short: 'בית"ר' } });
+    const [o] = digestNotes([late, early], [fan({ favorites: new Set([3, 9]) })], day, at('09:00'));
+    expect(o.msg.title).toBe('☀️ היום 2 משחקים של הקבוצות שלך');
+    expect(o.msg.body).toBe('17:00 הפועל ב"ש - בית"ר\n20:00 מכבי ת"א - הפועל ב"ש · 📺 ספורט 5');
+    expect(o.msg.url).toBe('/#today');
+  });
+});
