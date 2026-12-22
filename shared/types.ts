@@ -142,9 +142,23 @@ export interface NewsItem {
   image: string | null;
 }
 
+/** What a story is about, as the AI grouping sees it. */
+export type StoryKind = 'match' | 'transfer' | 'club' | 'discipline' | 'opinion' | 'promo' | 'other';
+
+/** Several articles about the same event (from one or more sites), grouped by AI. */
+export interface NewsStory {
+  id: string;
+  label: string; // short Hebrew headline for the story
+  importance: number; // 1 (trivia) – 5 (major)
+  kind: StoryKind;
+  items: string[]; // ids of this response's items in the story
+}
+
 export interface NewsResponse extends ApiEnvelope {
   league: LeagueKey | 'all';
   items: NewsItem[];
+  /** Missing when grouping is off or failed: then every item stands alone. */
+  stories?: NewsStory[];
 }
 
 /** Opening paragraphs of one article, for the in-app preview. */

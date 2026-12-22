@@ -6,6 +6,7 @@ import { fetchOneNews } from '../_lib/sources/one-news';
 import { fetchSport1 } from '../_lib/sources/sport1';
 import { fetchHaaretz } from '../_lib/sources/haaretz';
 import { fetchYnet } from '../_lib/sources/ynet';
+import { storiesFor, type StoryEnv } from '../_lib/stories';
 
 const MAX_ITEMS = 60;
 
@@ -22,7 +23,7 @@ export function dedupeKey(link: string): string {
   }
 }
 
-export const onRequestGet: PagesFunction = (ctx) => {
+export const onRequestGet: PagesFunction<StoryEnv> = (ctx) => {
   const param = new URL(ctx.request.url).searchParams.get('league');
   const league: LeagueKey | 'all' = isLeagueKey(param) ? param : 'all';
   const leagues = league === 'all' ? LEAGUE_KEYS : [league];
@@ -51,6 +52,9 @@ export const onRequestGet: PagesFunction = (ctx) => {
     }
     const items = [...byLink.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, MAX_ITEMS);
     const sources: SourceStatus[] = results.map((r) => r.status);
-    return { league, items, updatedAt: new Date().toISOString(), sources };
+    // Same-event articles grouped into stories (AI). Only the "all" feed sends new articles to
+    // the model; the per-league feeds read what was saved.
+    const stories = await storiesFor(ctx.env, ctx, items, league === 'all');
+    return { league, items, stories, updatedAt: new Date().toISOString(), sources };
   });
 };
