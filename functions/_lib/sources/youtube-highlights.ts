@@ -44,7 +44,7 @@ export function isrHighlight(e: Entry): Highlight | null {
   const home = isrTeam(m[1]);
   const away = isrTeam(m[2]);
   if (!home || !away) return null;
-  return { id: e.id, league: 'isr', title: `${home.name} - ${away.name} ${m[3].replace(/\s/g, '')}`, published: e.published, teams: [home.id, away.id] };
+  return { id: e.id, source: 'youtube', league: 'isr', title: `${home.name} - ${away.name} ${m[3].replace(/\s/g, '')}`, published: e.published, teams: [home.id, away.id] };
 }
 
 const eplTeam = (name: string) => {
@@ -62,7 +62,7 @@ export function eplHighlight(e: Entry): Highlight | null {
   const home = eplTeam(m[1]);
   const away = eplTeam(m[4]);
   const title = `${home?.name ?? m[1]} - ${away?.name ?? m[4]} ${m[2]}-${m[3]}`;
-  return { id: e.id, league: 'epl', title, published: e.published, teams: [home?.id, away?.id].filter((x): x is number => !!x) };
+  return { id: e.id, source: 'youtube', league: 'epl', title, published: e.published, teams: [home?.id, away?.id].filter((x): x is number => !!x) };
 }
 
 const feed = (channel: string) => `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF${channel.slice(2)}`;

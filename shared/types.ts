@@ -254,11 +254,16 @@ export const DAY_RANGE = { back: 3, ahead: 7 } as const;
 
 /** A match highlights video from an official YouTube channel. */
 export interface Highlight {
-  id: string; // YouTube video id
-  league: 'isr' | 'epl';
+  id: string; // YouTube video id, or "walla:<item id>"
+  source: 'youtube' | 'walla';
+  league: 'isr' | 'epl' | 'cup';
   title: string; // Hebrew where we can: "מכבי חיפה - מכבי ת\"א 1-0"
+  summary?: string;
   published: string; // ISO
   teams: number[]; // team ids found in the title
+  /** Walla: the article page (opens there) and its picture. YouTube plays in place. */
+  url?: string;
+  image?: string | null;
 }
 
 export interface HighlightsResponse extends ApiEnvelope {

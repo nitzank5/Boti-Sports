@@ -17,38 +17,62 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
 
   const list = (hs: Highlight[]) => (
     <ul className="space-y-2">
-      {hs.map((h) => (
-        <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
-          {playing === h.id ? (
-            <div className="aspect-video w-full bg-black">
-              <iframe
-                className="h-full w-full"
-                src={`https://www.youtube-nocookie.com/embed/${h.id}?autoplay=1&playsinline=1&rel=0`}
-                title={h.title}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
-            </div>
-          ) : null}
-          {playing === h.id && (
-            <a href={`https://www.youtube.com/watch?v=${h.id}`} target="_blank" rel="noopener noreferrer" className="block px-3 pt-2 text-xs text-brand-600">
-              לא מתנגן? לפתוח ביוטיוב ↗
-            </a>
-          )}
-          <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
-            {playing !== h.id && (
-              <span className="relative shrink-0">
-                <img src={`https://i.ytimg.com/vi/${h.id}/mqdefault.jpg`} alt="" loading="lazy" className="h-[4.5rem] w-32 rounded-lg object-cover" />
-                <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
-              </span>
+      {hs.map((h) => {
+        const star = h.teams.some((t) => favs.has(t)) && '⭐ ';
+        const meta = `${h.source === 'walla' ? 'וואלה ספורט' : 'יוטיוב'} · ${COMPS[h.league].name} · ${fmtAgo(h.published)}`;
+        if (h.source === 'walla') {
+          return (
+            <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
+              <a href={h.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-2">
+                <span className="relative shrink-0">
+                  {h.image ? (
+                    <img src={h.image} alt="" loading="lazy" className="h-[4.5rem] w-32 rounded-lg object-cover" />
+                  ) : (
+                    <span className="block h-[4.5rem] w-32 rounded-lg bg-slate-200" />
+                  )}
+                  <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-sm font-bold">{star}{h.title}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{meta} ↗</span>
+                </span>
+              </a>
+            </li>
+          );
+        }
+        return (
+          <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
+            {playing === h.id && (
+              <>
+                <div className="aspect-video w-full bg-black">
+                  <iframe
+                    className="h-full w-full"
+                    src={`https://www.youtube-nocookie.com/embed/${h.id}?autoplay=1&playsinline=1&rel=0`}
+                    title={h.title}
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                </div>
+                <a href={`https://www.youtube.com/watch?v=${h.id}`} target="_blank" rel="noopener noreferrer" className="block px-3 pt-2 text-xs text-brand-600">
+                  לא מתנגן? לפתוח ביוטיוב ↗
+                </a>
+              </>
             )}
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold">{h.teams.some((t) => favs.has(t)) && '⭐ '}{h.title}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">{COMPS[h.league].name} · {fmtAgo(h.published)}</span>
-            </span>
-          </button>
-        </li>
-      ))}
+            <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
+              {playing !== h.id && (
+                <span className="relative shrink-0">
+                  <img src={`https://i.ytimg.com/vi/${h.id}/mqdefault.jpg`} alt="" loading="lazy" className="h-[4.5rem] w-32 rounded-lg object-cover" />
+                  <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">{star}{h.title}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{meta}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -72,7 +96,7 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
         </section>
       )}
       {data && items.length > 0 && (
-        <p className="py-2 text-center text-xs text-slate-400">מהערוצים הרשמיים ביוטיוב: מנהלת הליגות ו-Sky Sports</p>
+        <p className="py-2 text-center text-xs text-slate-400">מיוטיוב (מנהלת הליגות, Sky Sports) ומוואלה ספורט</p>
       )}
     </>
   );
