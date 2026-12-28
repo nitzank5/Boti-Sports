@@ -57,6 +57,10 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   const newsTitles = new Map<Outgoing, string>();
   const updates: D1PreparedStatement[] = [];
 
+  // Highlights: a YouTube feed holds only the last 15 videos, so the site keeps what it sees in D1.
+  // Asking every half hour keeps that list whole on busy weekends, even when nobody opens the site.
+  if (new Date(now).getUTCMinutes() % 30 === 7) await fetch(`${env.SITE}/api/highlights`).catch(() => {});
+
   // News about my teams: every few minutes (the site refreshes its news every 10).
   const every = Math.max(1, Number(env.NEWS_EVERY_MIN) || 5);
   if (new Date(now).getUTCMinutes() % every === 0 && !isQuietHour(now) && recipients.some((r) => r.opts.news && r.favorites.size > 0)) {

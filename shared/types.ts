@@ -251,3 +251,16 @@ export interface MatchDetailResponse extends ApiEnvelope {
 
 /** Days the date strip of the matches screen can show, relative to today. */
 export const DAY_RANGE = { back: 3, ahead: 7 } as const;
+
+/** A match highlights video from an official YouTube channel. */
+export interface Highlight {
+  id: string; // YouTube video id
+  league: 'isr' | 'epl';
+  title: string; // Hebrew where we can: "מכבי חיפה - מכבי ת\"א 1-0"
+  published: string; // ISO
+  teams: number[]; // team ids found in the title
+}
+
+export interface HighlightsResponse extends ApiEnvelope {
+  items: Highlight[]; // newest first, last 10 days
+}

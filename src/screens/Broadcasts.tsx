@@ -4,11 +4,49 @@ import { mentionsAnyTeam, TEAMS } from '../../shared/teams';
 import { useApi, useStored } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtDay, fmtTime } from '../lib/format';
-import { Empty, LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
+import { Empty, LoadError, Logo, ScreenHeader, Segmented, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
+import Highlights from './Highlights';
 
 const FILTERS = ['football', 'all'] as const;
 
+const VIEWS = ['schedule', 'highlights'] as const;
+
+/** The "שידורים" tab: TV schedule (with where to watch live) and match highlights. */
 export default function Broadcasts() {
+  const [view, setView] = useStored('tv-view', 'schedule', VIEWS);
+  const tabs = (
+    <Segmented value={view} onChange={setView} options={[{ value: 'schedule', label: 'לוח שידורים' }, { value: 'highlights', label: 'תקצירים' }]} />
+  );
+  return view === 'schedule' ? <Schedule tabs={tabs} /> : <Highlights tabs={tabs} />;
+}
+
+/** Official places to watch the channels in the schedule. */
+const WATCH = [
+  { name: 'FreeTV', note: 'ספורט 5 ו-ONE · מנוי בתשלום', url: 'https://freetv.tv/' },
+  { name: 'אתר ספורט 5', note: 'שידורים נבחרים חינם', url: 'https://www.sport5.co.il/' },
+  { name: 'כאן 11', note: 'חינם', url: 'https://www.kan.org.il/live/' },
+];
+
+function WatchLive() {
+  return (
+    <details className="mb-3 overflow-hidden rounded-xl bg-white shadow-sm">
+      <summary className="cursor-pointer px-3 py-2.5 text-sm font-medium">📺 איפה צופים בשידור חי</summary>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        {WATCH.map((w) => (
+          <li key={w.name}>
+            <a href={w.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-3 py-2.5">
+              <span className="text-sm font-bold text-brand-600">{w.name}</span>
+              <span className="text-xs text-slate-500">{w.note}</span>
+            </a>
+          </li>
+        ))}
+        <li className="px-3 py-2 text-xs text-slate-500">ספורט 1–6: דרך ספקי הטלוויזיה (HOT, yes, סלקום, פרטנר)</li>
+      </ul>
+    </details>
+  );
+}
+
+function Schedule({ tabs }: { tabs: React.ReactNode }) {
   const { data, error, loading, stored, reload } = useApi<BroadcastsResponse>('/api/broadcasts');
   const [filter, setFilter] = useStored('tv-filter', 'football', FILTERS);
   const now = Date.now();
@@ -30,6 +68,8 @@ export default function Broadcasts() {
   return (
     <>
       <ScreenHeader title="שידורים" right={<UpdatedAgo iso={data?.updatedAt} loading={loading} error={error} onRefresh={reload} />} />
+      {tabs}
+      <WatchLive />
       <label className="mb-3 flex cursor-pointer items-center justify-between rounded-xl bg-white px-3 py-2.5 shadow-sm">
         <span className="text-sm font-medium">כדורגל בלבד</span>
         <input
