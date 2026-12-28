@@ -15,6 +15,7 @@
 |---|---|---|
 | משחקים, תוצאות חיות ודקה, טבלאות | ONE `https://www.one.co.il/api/league/{1,5,14}` | `functions/_lib/sources/one-league.ts` |
 | משחק: תוצאה חיה, אירועים והרכבים | ONE `https://www.one.co.il/api/matches/{id}` | `functions/_lib/sources/one-match.ts` |
+| פרמייר ליג: ספסל מלא וסטטיסטיקות | ESPN `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event={id}` (בלי מפתח; קבוצות עולות מוסיפים ל-`ESPN_TEAM` כל קיץ) | `functions/_lib/sources/espn-match.ts` |
 | סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
 | לוח שידורים | טלספורט, הדף הציבורי `https://www.telesport.co.il/broadcasts` (ה-JSON שמוטמע בדף). `robots.txt` שלהם חוסם את `/api/`, ולכן לא משתמשים בו | `functions/_lib/sources/telesport.ts` |
 | לוח שידורים (משלים) | וואלה, `https://tv-guide.walla.co.il/?ts=YYYY-MM-DD&genre=4` (נתונים דחוסים ב-lz-string בתוך הדף) | `functions/_lib/sources/walla.ts`, המיזוג ב-`functions/_lib/tv.ts` |

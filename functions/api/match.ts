@@ -5,6 +5,7 @@ import { COMP_KEYS } from '../../shared/types';
 import { cachedResponse, fromSource } from '../_lib/cache';
 import { loadLeague } from '../_lib/feeds';
 import { fetchOneMatch } from '../_lib/sources/one-match';
+import { fetchEspnEventId, fetchEspnMatch } from '../_lib/sources/espn-match';
 
 export const onRequestGet: PagesFunction = async (ctx) => {
   const id = Number(new URL(ctx.request.url).searchParams.get('id'));
@@ -16,13 +17,31 @@ export const onRequestGet: PagesFunction = async (ctx) => {
   if (!base) return Response.json({ error: 'unknown match' }, { status: 404 });
   const found = base;
 
+  // Premier League: bench and statistics from ESPN, from the time lineups come out (about an hour before).
+  const loadEspn = async () => {
+    if (found.league !== 'epl' || Date.now() < Date.parse(found.kickoff) - 90 * 60_000) return null;
+    const ev = await fromSource(ctx, `espn-event:${id}`, 'ESPN', () => fetchEspnEventId(found.kickoff, found.home.id, found.away.id), {
+      softTimeoutMs: 3000,
+      freshEnoughMs: () => Infinity,
+    });
+    if (!ev.data) return null;
+    const eventId = ev.data;
+    return fromSource(ctx, `espn-match:${eventId}`, 'ESPN · משחק', () => fetchEspnMatch(eventId), {
+      softTimeoutMs: 3000,
+      freshEnoughMs: () => 2 * 60_000,
+    });
+  };
+
   // 30s: short enough for a live match, and ONE caches this for 10s anyway.
   return cachedResponse(ctx, ctx.request, 30, async (): Promise<MatchDetailResponse> => {
-    const res = await fromSource(ctx, `one-match:${id}`, 'ONE · משחק', () => fetchOneMatch(id), {
-      softTimeoutMs: 3000,
-      // A finished match never changes; during play a copy over 2 minutes old is worth a notice.
-      freshEnoughMs: (d) => (d.live.status === 'post' ? Infinity : 2 * 60_000),
-    });
+    const [res, espn] = await Promise.all([
+      fromSource(ctx, `one-match:${id}`, 'ONE · משחק', () => fetchOneMatch(id), {
+        softTimeoutMs: 3000,
+        // A finished match never changes; during play a copy over 2 minutes old is worth a notice.
+        freshEnoughMs: (d) => (d.live.status === 'post' ? Infinity : 2 * 60_000),
+      }),
+      loadEspn(),
+    ]);
     const d = res.data;
     const match: Match = { ...found, channels: [] };
     if (d) {
@@ -35,8 +54,9 @@ export const onRequestGet: PagesFunction = async (ctx) => {
       match,
       lineups: d?.lineups ?? { home: [], away: [] },
       events: d?.events ?? [],
+      ...(espn?.data && { bench: espn.data.bench, stats: espn.data.stats }),
       updatedAt: new Date().toISOString(),
-      sources: [res.status],
+      sources: espn ? [res.status, espn.status] : [res.status],
     };
   });
 };

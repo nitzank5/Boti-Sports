@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { LineupPlayer, MatchDetailResponse, MatchEvent } from '../../shared/types';
+import type { LineupPlayer, MatchDetailResponse, MatchEvent, MatchStats, StatKey } from '../../shared/types';
 import { COMPS } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
@@ -27,6 +27,7 @@ export default function MatchSheet({ id }: { id: number }) {
       {data && (
         <>
           {data.events.length > 0 && <Timeline events={data.events} />}
+          {data.stats && <Stats stats={data.stats} />}
           <Lineups data={data} />
         </>
       )}
@@ -105,6 +106,46 @@ function Timeline({ events }: { events: MatchEvent[] }) {
   );
 }
 
+const STATS: [StatKey, string][] = [
+  ['possession', 'החזקת כדור'],
+  ['shots', 'בעיטות'],
+  ['onTarget', 'בעיטות למסגרת'],
+  ['corners', 'קרנות'],
+  ['fouls', 'עבירות'],
+  ['offsides', 'נבדלים'],
+];
+
+/** Team statistics (Premier League, from ESPN): one bar per stat, home on the right. */
+function Stats({ stats }: { stats: MatchStats }) {
+  const rows = STATS.filter(([k]) => stats[k]);
+  if (rows.length === 0) return null;
+  return (
+    <section>
+      <h3 className="mb-1 text-sm font-bold text-slate-700">סטטיסטיקות</h3>
+      <ul className="space-y-2.5 rounded-xl bg-white px-4 py-3 shadow-sm">
+        {rows.map(([k, label]) => {
+          const { home, away } = stats[k]!;
+          const pct = (v: number) => (k === 'possession' ? `${Math.round(v)}%` : String(v));
+          const share = home + away > 0 ? (home / (home + away)) * 100 : 50;
+          return (
+            <li key={k}>
+              <div className="tabular mb-1 flex items-center justify-between text-sm">
+                <span className={`font-bold ${home > away ? 'text-slate-900' : 'text-slate-500'}`}>{pct(home)}</span>
+                <span className="text-xs text-slate-500">{label}</span>
+                <span className={`font-bold ${away > home ? 'text-slate-900' : 'text-slate-500'}`}>{pct(away)}</span>
+              </div>
+              <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+                <div className="rounded-full bg-brand-500" style={{ width: `${share}%` }} />
+                <div className="flex-1 rounded-full bg-slate-300" />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Lineups({ data }: { data: MatchDetailResponse }) {
   const { home, away } = data.lineups;
   if (home.length === 0 && away.length === 0) {
@@ -120,8 +161,8 @@ function Lineups({ data }: { data: MatchDetailResponse }) {
     <section>
       <h3 className="mb-1 text-sm font-bold text-slate-700">הרכבים</h3>
       <div className="grid grid-cols-2 gap-2">
-        <TeamLineup name={data.match.home.name} players={home} events={data.events.filter((e) => e.team === 'home')} />
-        <TeamLineup name={data.match.away.name} players={away} events={data.events.filter((e) => e.team === 'away')} />
+        <TeamLineup name={data.match.home.name} players={home} bench={data.bench?.home} events={data.events.filter((e) => e.team === 'home')} />
+        <TeamLineup name={data.match.away.name} players={away} bench={data.bench?.away} events={data.events.filter((e) => e.team === 'away')} />
       </div>
     </section>
   );
@@ -129,7 +170,12 @@ function Lineups({ data }: { data: MatchDetailResponse }) {
 
 const ORDER = ['GK', 'DEF', 'MID', 'ATT', 'OTHER'];
 
-function TeamLineup({ name, players, events }: { name: string; players: LineupPlayer[]; events: MatchEvent[] }) {
+function TeamLineup({ name, players, bench = [], events }: {
+  name: string;
+  players: LineupPlayer[];
+  bench?: NonNullable<MatchDetailResponse['bench']>['home'];
+  events: MatchEvent[];
+}) {
   const sorted = [...players].sort((a, b) => ORDER.indexOf(a.position) - ORDER.indexOf(b.position));
   const subsIn = events.filter((e) => e.type === 'sub' && e.playerIn);
   // Marks next to a name: goals, cards, minute subbed off / on.
@@ -166,6 +212,19 @@ function TeamLineup({ name, players, events }: { name: string; players: LineupPl
                 <span dir="ltr" className="tabular w-8 shrink-0 text-center text-[0.6875rem] text-emerald-600">↑{e.minute}</span>
                 <span className="min-w-0 flex-1 truncate">{e.playerIn}</span>
                 <span className="shrink-0 text-[0.6875rem]">{marks(e.playerIn!)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {bench.length > 0 && (
+        <>
+          <div className="border-t border-slate-100 px-2 pt-1.5 text-[0.6875rem] font-bold text-slate-500">ספסל</div>
+          <ul className="pb-1 text-sm text-slate-500">
+            {bench.map((p) => (
+              <li key={p.id} className="flex items-center gap-1.5 px-2 py-1">
+                <span className="tabular w-8 shrink-0 text-center text-xs font-bold text-slate-400">{p.number ?? ''}</span>
+                <span dir="ltr" className="min-w-0 flex-1 truncate text-right">{p.name}</span>
               </li>
             ))}
           </ul>

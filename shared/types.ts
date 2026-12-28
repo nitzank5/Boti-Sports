@@ -235,11 +235,18 @@ export interface MatchEvent {
   playerIn: string | null; // substitutions only
 }
 
+export type StatKey = 'possession' | 'shots' | 'onTarget' | 'corners' | 'fouls' | 'offsides';
+export type MatchStats = Partial<Record<StatKey, { home: number; away: number }>>;
+
 /** One match: score, events and lineups (lineups appear ~30-60 min before kickoff). */
 export interface MatchDetailResponse extends ApiEnvelope {
   match: Match; // from the league feed, with the live state from the match itself
   lineups: { home: LineupPlayer[]; away: LineupPlayer[] };
   events: MatchEvent[]; // in match order
+  /** Premier League only (ESPN): players who stayed on the bench, English names. */
+  bench?: { home: { id: string; name: string; number: number | null }[]; away: { id: string; name: string; number: number | null }[] };
+  /** Premier League only (ESPN): team statistics, null before kickoff. */
+  stats?: MatchStats | null;
 }
 
 /** Days the date strip of the matches screen can show, relative to today. */
