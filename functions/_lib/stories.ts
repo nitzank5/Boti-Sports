@@ -9,7 +9,7 @@ import type { NewsItem, NewsStory, StoryKind } from '../../shared/types';
 
 export const STORY_MODEL = 'claude-haiku-5-5';
 const STORY_WINDOW_MS = 48 * 3600_000; // a new article may join a story from the last 48 hours
-const MAX_NEW_PER_CALL = 40;
+const MAX_NEW_PER_CALL = 60; // the whole feed fits in one call, so a first run sees every article together
 const MAX_STORIES_IN_PROMPT = 60;
 const AI_WAIT_MS = 8000; // longer than this: answer without the new grouping, save it for next time
 const KINDS: StoryKind[] = ['match', 'transfer', 'club', 'discipline', 'opinion', 'promo', 'other'];
@@ -81,9 +81,9 @@ export interface AiGrouping {
 const SYSTEM = `You organize an Israeli Hebrew sports news feed (football: Israeli Premier League, English Premier League, Champions League).
 You get recent STORIES (id: label) and NEW ARTICLES (number, site, time, headline, summary).
 For every new article decide which story it belongs to:
-- An existing story id, if it reports the same specific event or affair (same match, same transfer, same disciplinary case, same coach decision). Different angles on that event count as the same story (a match report, the coach's reaction, the disputed goal).
+- An existing story id, if it reports the same specific event or affair (same match, same transfer, same disciplinary case, same coach decision). Different angles on that event count as the same story: the match report, both teams' reactions, players' and coaches' quotes, the fans' celebrations or anger, the disputed goal, and the injuries from that match all belong to that match's story.
 - Otherwise a new story key ("N1", "N2", ...). Several new articles may share one new key.
-Do not merge articles only because they share a team: "Maccabi Haifa signs a striker" and "Maccabi Haifa lost" are two stories.
+Do not merge articles only because they share a team or a theme: "Maccabi Haifa signs a striker" and "Maccabi Haifa lost" are two stories, and so are two different contract decisions at the same club.
 For each new story give:
 - label: a short neutral Hebrew headline (up to 8 words) naming the teams or people involved.
 - importance 1-5 for a fan of Israeli and English football: 5 = major (title race result, big completed transfer, a scandal that changes the table), 4 = notable match result or decision, 3 = solid club news, 2 = minor news or rumor, 1 = trivia, quotes by former players, polls, promotions.
