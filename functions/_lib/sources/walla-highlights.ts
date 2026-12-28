@@ -60,5 +60,5 @@ export function parseList(html: string): Highlight[] {
 export const parseImage = (html: string) => /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? null;
 
 export const fetchWallaList = async () =>
-  parseList(await fetchText('https://sports.walla.co.il/category/12928', { timeoutMs: 6000 }));
+  parseList(await fetchText('https://sports.walla.co.il/category/12928?r=1', { timeoutMs: 6000 }));
 export const fetchWallaImage = (url: string) => fetchText(url, { timeoutMs: 4000 }).then(parseImage, () => null);

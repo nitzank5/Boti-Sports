@@ -1,4 +1,4 @@
-// GET /api/highlights — match highlights, last 10 days: videos from official YouTube channels
+// GET /api/highlights — match highlights, last 10 days: videos from the league's YouTube channel
 // (played in place) and Walla Sports match reports with video (opened there).
 // The sources show only their latest items, so what we see is kept in D1 (shared by preview
 // and production) for when a busy weekend pushes a match out of the list.
@@ -13,12 +13,13 @@ const NEW_IMAGES_PER_CALL = 6; // Walla pictures come from the article page: a f
 
 export const onRequestGet: PagesFunction<Env> = (ctx) =>
   cachedResponse(ctx, ctx.request, 900, async (): Promise<HighlightsResponse> => {
-    const [isr, epl, walla] = await Promise.all([
-      fromSource(ctx, 'yt-highlights:isr', 'יוטיוב · ליגת העל', () => fetchHighlights('isr'), { softTimeoutMs: 4000 }),
-      fromSource(ctx, 'yt-highlights:epl', 'יוטיוב · פרמייר ליג', () => fetchHighlights('epl'), { softTimeoutMs: 4000 }),
-      fromSource(ctx, 'walla-highlights', 'וואלה · תקצירים', fetchWallaList, { softTimeoutMs: 5000 }),
+    // Highlights are not urgent: a saved copy up to 6 hours old is fine when a source is slow.
+    const opts = { softTimeoutMs: 5000, freshEnoughMs: () => 6 * 3600_000 };
+    const [isr, walla] = await Promise.all([
+      fromSource(ctx, 'yt-highlights:isr', 'יוטיוב · ליגת העל', fetchHighlights, opts),
+      fromSource(ctx, 'walla-highlights', 'וואלה · תקצירים', fetchWallaList, opts),
     ]);
-    const fresh = [...(isr.data ?? []), ...(epl.data ?? []), ...(walla.data ?? [])];
+    const fresh = [...(isr.data ?? []), ...(walla.data ?? [])];
     let items = fresh;
     const db = ctx.env.DB;
     if (db) {
@@ -44,7 +45,8 @@ export const onRequestGet: PagesFunction<Env> = (ctx) =>
         console.error('highlights D1', e);
       }
     }
-    items = items.filter((h) => h.source); // rows saved before sources were marked
+    // Rows saved before sources were marked, and Sky videos (blocked in Israel), saved on the first day.
+    items = items.filter((h) => h.source && !(h.source === 'youtube' && h.league === 'epl'));
     items.sort((a, b) => b.published.localeCompare(a.published));
-    return { items, updatedAt: new Date().toISOString(), sources: [isr.status, epl.status, walla.status] };
+    return { items, updatedAt: new Date().toISOString(), sources: [isr.status, walla.status] };
   });

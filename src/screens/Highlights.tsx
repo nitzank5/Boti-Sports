@@ -6,7 +6,7 @@ import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
 import { Empty, LoadError, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
 
-/** Match highlights from official YouTube channels; my teams first. Tap to play here. */
+/** Match highlights: the league's YouTube channel (plays here) and Walla (opens there); my teams first. */
 export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
   const { data, error, loading, stored, reload } = useApi<HighlightsResponse>('/api/highlights');
   const favs = useFavorites();
@@ -96,7 +96,7 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
         </section>
       )}
       {data && items.length > 0 && (
-        <p className="py-2 text-center text-xs text-slate-400">מיוטיוב (מנהלת הליגות, Sky Sports) ומוואלה ספורט</p>
+        <p className="py-2 text-center text-xs text-slate-400">מערוץ היוטיוב של מנהלת הליגות ומוואלה ספורט</p>
       )}
     </>
   );

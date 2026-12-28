@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eplHighlight, isrHighlight, parseFeed } from '../functions/_lib/sources/youtube-highlights';
+import { isrHighlight, parseFeed } from '../functions/_lib/sources/youtube-highlights';
 
 const e = (title: string) => ({ id: 'v1', title, published: '2026-12-27T20:00:00+00:00' });
 
@@ -17,14 +17,6 @@ describe('YouTube highlights', () => {
     expect(isrHighlight(e('שחקן המחזור ה-15 בליגת Winner: מתאוס דאבו'))).toBeNull();
   });
 
-  it('Premier League: Hebrew title from the Sky title; other videos dropped', () => {
-    expect(eplHighlight(e('Disasi header cancels out Havertz goal ❌ | Crystal Palace 1-1 Arsenal | Premier League Highlights'))).toMatchObject({
-      title: 'קריסטל פאלאס - ארסנל 1-1',
-      teams: [4720, 49],
-    });
-    expect(eplHighlight(e('Rashford stunner! 🔥 | Man Utd 2-0 Forest | Premier League Highlights'))?.teams).toEqual([56, 4717]);
-    expect(eplHighlight(e('The BEST Premier League goals of 2026'))).toBeNull();
-  });
 });
 
 import { parseList } from '../functions/_lib/sources/walla-highlights';

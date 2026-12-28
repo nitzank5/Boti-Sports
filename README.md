@@ -16,7 +16,7 @@
 | משחקים, תוצאות חיות ודקה, טבלאות | ONE `https://www.one.co.il/api/league/{1,5,14}` | `functions/_lib/sources/one-league.ts` |
 | משחק: תוצאה חיה, אירועים והרכבים | ONE `https://www.one.co.il/api/matches/{id}` | `functions/_lib/sources/one-match.ts` |
 | פרמייר ליג: ספסל מלא וסטטיסטיקות | ESPN `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event={id}` (בלי מפתח; קבוצות עולות מוסיפים ל-`ESPN_TEAM` כל קיץ) | `functions/_lib/sources/espn-match.ts` |
-| תקצירים: ליגת העל (מנהלת הליגות) ופרמייר ליג (Sky Sports) | יוטיוב `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF…` (בלי מפתח; 15 הסרטונים האחרונים, נשמרים 10 ימים ב-D1 בטבלה `highlights`) | `functions/_lib/sources/youtube-highlights.ts` |
+| תקצירים: ליגת העל (ערוץ היוטיוב של מנהלת הליגות; Sky Sports נוסה ונחסם בישראל) | יוטיוב `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF…` (בלי מפתח; 15 הסרטונים האחרונים, נשמרים 10 ימים ב-D1 בטבלה `highlights`) | `functions/_lib/sources/youtube-highlights.ts` |
 | תקצירים: וואלה ספורט (כתבות משחק עם וידאו, נפתחות בוואלה) | `https://sports.walla.co.il/category/12928`; תמונה מ-og:image של הכתבה, עד 6 חדשות בכל קריאה | `functions/_lib/sources/walla-highlights.ts` |
 | סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
 | לוח שידורים | טלספורט, הדף הציבורי `https://www.telesport.co.il/broadcasts` (ה-JSON שמוטמע בדף). `robots.txt` שלהם חוסם את `/api/`, ולכן לא משתמשים בו | `functions/_lib/sources/telesport.ts` |
