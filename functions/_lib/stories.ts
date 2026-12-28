@@ -31,6 +31,7 @@ function storySchema(db: D1Database) {
       ),
       db.prepare('CREATE TABLE IF NOT EXISTS news_story_items (item_id TEXT PRIMARY KEY, story_id TEXT NOT NULL, at INTEGER NOT NULL)'),
       db.prepare('CREATE INDEX IF NOT EXISTS news_stories_updated ON news_stories (updated_at)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS news_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)'),
     ])
     .catch((e) => {
       schema = null;
@@ -96,7 +97,7 @@ function describe(stories: StoryRow[], items: NewsItem[]): string {
   return `STORIES:\n${s}\n\nNEW ARTICLES:\n${n}`;
 }
 
-async function askModel(apiKey: string, stories: StoryRow[], items: NewsItem[]): Promise<AiGrouping | null> {
+async function askModel(apiKey: string, stories: StoryRow[], items: NewsItem[]): Promise<AiGrouping> {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30_000 });
   const res = await client.messages.parse({
     model: STORY_MODEL,
@@ -106,8 +107,7 @@ async function askModel(apiKey: string, stories: StoryRow[], items: NewsItem[]):
     messages: [{ role: 'user', content: describe(stories, items) }],
   });
   if (res.stop_reason !== 'end_turn' || !res.parsed_output) {
-    console.error(`story grouping: no usable output (${res.stop_reason})`);
-    return null;
+    throw new Error(`no usable output (stop_reason ${res.stop_reason})`);
   }
   return res.parsed_output as AiGrouping;
 }
@@ -182,7 +182,14 @@ export async function storiesFor(
   try {
     await storySchema(db);
     if (group) {
-      const work = groupNew(db, env.ANTHROPIC_API_KEY, items, now).catch((e) => console.error('story grouping failed', e));
+      // The last outcome is kept in news_meta, so a failing key or model shows up without logs.
+      const note = (k: string, v: string) => db.prepare('INSERT OR REPLACE INTO news_meta (k, v, at) VALUES (?, ?, ?)').bind(k, v.slice(0, 500), Date.now()).run();
+      const work = groupNew(db, env.ANTHROPIC_API_KEY, items, now)
+        .then((n) => (n > 0 ? note('last_ok', `${n} articles`) : undefined))
+        .catch((e) => {
+          console.error('story grouping failed', e);
+          return note('last_error', e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+        });
       ctx.waitUntil(work);
       await Promise.race([work, new Promise((r) => setTimeout(r, AI_WAIT_MS))]);
     }
@@ -214,9 +221,9 @@ async function readStories(db: D1Database, items: NewsItem[]): Promise<NewsStory
   }));
 }
 
-async function groupNew(db: D1Database, apiKey: string, items: NewsItem[], now: number): Promise<void> {
+async function groupNew(db: D1Database, apiKey: string, items: NewsItem[], now: number): Promise<number> {
   const ids = items.map((i) => i.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0) return 0;
   const done = new Set(
     (await db.prepare(`SELECT item_id FROM news_story_items WHERE item_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ item_id: string }>()).results.map((r) => r.item_id),
   );
@@ -225,13 +232,12 @@ async function groupNew(db: D1Database, apiKey: string, items: NewsItem[], now: 
     .filter((i) => !done.has(i.id) && now - Date.parse(i.publishedAt) < STORY_WINDOW_MS)
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
     .slice(0, MAX_NEW_PER_CALL);
-  if (fresh.length === 0) return;
+  if (fresh.length === 0) return 0;
 
   const recent = (
     await db.prepare('SELECT id, label, importance, kind, updated_at FROM news_stories WHERE updated_at > ? ORDER BY updated_at DESC LIMIT ?').bind(now - STORY_WINDOW_MS, MAX_STORIES_IN_PROMPT).all<StoryRow>()
   ).results;
   const ai = await askModel(apiKey, recent, fresh);
-  if (!ai) return;
 
   const stamp = now.toString(36);
   const plan = planFromAi(ai, fresh, new Set(recent.map((r) => r.id)), (n) => `s${stamp}${n}`);
@@ -248,4 +254,5 @@ async function groupNew(db: D1Database, apiKey: string, items: NewsItem[], now: 
   writes.push(db.prepare('DELETE FROM news_story_items WHERE at < ?').bind(now - 5 * 86400_000));
   writes.push(db.prepare('DELETE FROM news_stories WHERE updated_at < ?').bind(now - 5 * 86400_000));
   await db.batch(writes);
+  return plan.links.length;
 }
