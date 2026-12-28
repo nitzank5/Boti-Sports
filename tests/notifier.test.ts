@@ -112,6 +112,24 @@ describe('news notifications', async () => {
     expect(newsNotes(items, [hapoel], [], NOON).map((o) => o.key)).toEqual(['n:one:8:a1']);
   });
 
+  it('with stories: one notification per story, no trivia, and a short wait for grouping', () => {
+    const st = (id: string, importance = 3, kind: 'match' | 'promo' | 'opinion' = 'match') => ({ id, importance, kind });
+    const items = [
+      { ...item('one:1', 'מכבי ת"א ניצחה בדרבי', 30), story: st('s1') },
+      { ...item('ynet:2', 'מכבי ת"א חוגגת: "ערב היסטורי"', 20), story: st('s1') }, // same story
+      { ...item('one:3', 'מכבי ת"א: בחרו את שחקן המחזור', 25), story: st('s2', 2, 'promo') }, // promotion
+      { ...item('one:4', 'מכבי ת"א: אגדת עבר נזכר', 24), story: st('s3', 1, 'opinion') }, // trivia
+      item('one:5', 'מכבי ת"א מחתימה בלם', 5), // not grouped yet: wait
+      item('one:6', 'מכבי ת"א: פציעה לקפטן', 40), // not grouped after 15 minutes: send by headline
+    ];
+    const on = { on: true, sentStories: new Set<string>() };
+    expect(newsNotes(items, [r()], [], NOON, on).map((o) => o.key)).toEqual(['n:one:6:a1', 'ns:s1:a1']);
+    // The story was sent already: nothing more about it.
+    expect(newsNotes(items.slice(0, 2), [r()], [], NOON, { on: true, sentStories: new Set(['s1:a1']) })).toEqual([]);
+    // Grouping off (no key / AI down): no waiting, headlines as before.
+    expect(newsNotes([item('one:5', 'מכבי ת"א מחתימה בלם', 5)], [r()], [], NOON).map((o) => o.key)).toEqual(['n:one:5:a1']);
+  });
+
   it('tells the same story apart from a different one', () => {
     expect(sameStory('דור פרץ הוביל את מכבי ת"א לניצחון', 'דור פרץ הוביל את מכבי תל אביב לניצחון גדול')).toBe(true);
     expect(sameStory('מכבי ת"א ניצחה את בית"ר', 'מכבי ת"א החתימה שוער חדש')).toBe(false);

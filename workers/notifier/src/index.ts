@@ -2,7 +2,7 @@
 // notifications to the devices saved by the site (D1, same database as the site).
 // It reads match data from the site's own API (already cached and corrected there), so it
 // stays small: no scraping here. See README "התראות".
-import type { MatchDetailResponse, NewsResponse, TodayResponse, Match } from '../../../shared/types';
+import type { MatchDetailResponse, NewsResponse, TodayResponse, Match, StoryKind } from '../../../shared/types';
 import { sanitizePushOpts } from '../../../shared/push';
 import { sanitizePrefs } from '../../../shared/prefs';
 import { pushSchema, sendPush, vapidKeys, VAPID_SUBJECT, type SubRow } from '../../../functions/_lib/webpush';
@@ -63,7 +63,14 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
     const news = await getJson<NewsResponse>(`${env.SITE}/api/news?league=all`);
     if (news) {
       const sent = (await db.prepare('SELECT rid, title, at FROM push_news WHERE at > ?').bind(now - 24 * 3600_000).all<SentNews>()).results;
-      for (const o of newsNotes(news.items, subs.map((x) => x.rec), sent, now)) {
+      // Articles grouped into stories by the site: one notification per story.
+      const storyOf = new Map<string, { id: string; importance: number; kind: StoryKind }>();
+      for (const st of news.stories ?? []) for (const id of st.items) storyOf.set(id, { id: st.id, importance: st.importance, kind: st.kind });
+      const items = news.items.map((i) => ({ ...i, story: storyOf.get(i.id) }));
+      const sentStories = new Set(
+        (await db.prepare("SELECT key FROM push_sent WHERE key LIKE 'ns:%' AND at > ?").bind(now - 2 * 86400_000).all<{ key: string }>()).results.map((r) => r.key.slice(3)),
+      );
+      for (const o of newsNotes(items, subs.map((x) => x.rec), sent, now, { on: !!news.stories, sentStories })) {
         out.push(o);
         newsTitles.set(o, o.title);
       }

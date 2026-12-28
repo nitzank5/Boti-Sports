@@ -3,7 +3,7 @@ import type { PushMessage, PushOpts } from '../../../shared/push';
 import type { PushKind } from '../../../shared/push';
 import { DIGEST_AT, DIGEST_UNTIL_HOUR, NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
 import { mainTeam, norm } from '../../../shared/teams';
-import type { Match, MatchEvent } from '../../../shared/types';
+import type { Match, MatchEvent, StoryKind } from '../../../shared/types';
 import { COMPS } from '../../../shared/types';
 
 export const LINEUP_FROM_MS = 90 * 60_000; // ONE posts lineups ~30-60 min before kickoff
@@ -131,7 +131,12 @@ export interface NewsCandidate {
   title: string;
   summary: string;
   publishedAt: string;
+  /** The story the site grouped this article into (missing: not grouped yet, or grouping is off). */
+  story?: { id: string; importance: number; kind: StoryKind };
 }
+
+/** An article not grouped after this long is sent anyway, de-duplicated by headline as before. */
+export const STORY_WAIT_MS = 15 * 60_000;
 
 /** A news notification already sent to a device (push_news), for the daily cap and repeats. */
 export interface SentNews {
@@ -169,6 +174,7 @@ export function newsNotes(
   recipients: (Recipient & { since: number })[],
   sent: SentNews[],
   now: number,
+  grouping = { on: false, sentStories: new Set<string>() }, // sentStories: "<story id>:<device id>"
 ): (Outgoing & { title: string })[] {
   if (isQuietHour(now)) return [];
   const fresh = items
@@ -182,17 +188,28 @@ export function newsNotes(
     if (!r.opts.news || r.favorites.size === 0) continue; // (per-team switches: see `teams` below)
     const mine = sent.filter((s) => s.rid === r.id);
     const titles = mine.filter((s) => now - s.at < 12 * 3600_000).map((s) => s.title);
+    const stories = new Set([...grouping.sentStories].filter((k) => k.endsWith(`:${r.id}`)).map((k) => k.slice(0, -r.id.length - 1)));
     let budget = NEWS_PER_DAY - mine.filter((s) => now - s.at < 24 * 3600_000).length;
     for (const i of fresh) {
       if (budget <= 0) break;
       if (Date.parse(i.publishedAt) < r.since) continue;
       const team = mainTeam(i.title, i.summary);
       if (!team || !r.favorites.has(team.id) || !wantsKind(r.opts, team.id, 'news')) continue;
-      if (titles.some((t) => t === i.title || sameStory(t, i.title))) continue;
+      let key = `n:${i.id}:${r.id}`;
+      if (i.story) {
+        // One notification per story; promotions and trivia are skipped.
+        if (stories.has(i.story.id) || i.story.kind === 'promo' || i.story.importance <= 1) continue;
+        stories.add(i.story.id);
+        key = `ns:${i.story.id}:${r.id}`;
+      } else {
+        // Not grouped yet: give the site's grouping a few minutes, then fall back to headlines.
+        if (grouping.on && now - Date.parse(i.publishedAt) < STORY_WAIT_MS) continue;
+        if (titles.some((t) => t === i.title || sameStory(t, i.title))) continue;
+      }
       titles.push(i.title);
       budget--;
       out.push({
-        key: `n:${i.id}:${r.id}`,
+        key,
         to: r,
         title: i.title,
         msg: { title: `📰 ${team.name}`, body: i.title, tag: `news-${i.id}`, url: `/?news=${encodeURIComponent(i.id)}#news` },
