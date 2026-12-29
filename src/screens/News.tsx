@@ -73,10 +73,10 @@ function StoryCard({ v, isNew, now, showLeague }: { v: StoryView; isNew: boolean
     <div className="overflow-hidden rounded-xl bg-white shadow-sm">
       <button type="button" onClick={() => openArticle(n)} className="flex w-full gap-3 p-3 text-right active:bg-slate-50">
         {n.image && (
-          <img src={n.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-20 w-24 shrink-0 rounded-lg bg-slate-100 object-cover" />
+          <img src={n.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-20 w-20 shrink-0 rounded-lg bg-slate-100 object-cover min-[360px]:w-24" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-bold leading-snug">{n.title}</h3>
+          <h3 className="line-clamp-3 font-bold leading-snug">{n.title}</h3>
           {n.summary && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{n.summary}</p>}
           <div className="mt-1 text-xs text-slate-400">
             {isNew && <span className="ml-1.5 rounded bg-brand-600 px-1.5 py-px text-[0.6875rem] font-bold text-[#fff]">חדש</span>}

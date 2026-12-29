@@ -6,7 +6,9 @@ import { useFavorites } from '../lib/favorites';
 import { openMatch, openSheet } from '../lib/sheets';
 import { addYmd, dayChip, fmtCountdown, fmtShortDate, fmtTime, jerusalemYmd } from '../lib/format';
 import { usePullToRefresh } from '../lib/pullRefresh';
+import { useSwipe } from '../lib/swipe';
 import { LoadError, Logo, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
+import InstallCard from '../components/InstallCard';
 
 /** Refresh every 30s while a match is live, or should have started but isn't marked live yet. */
 function needsRefresh(matches: Match[] | undefined): boolean {
@@ -35,6 +37,12 @@ export default function Today() {
     up.reload();
   };
   const pull = usePullToRefresh(refresh);
+  // Swipe to the next / previous day, within the days the strip offers.
+  const step = (n: number) => {
+    const next = addYmd(day, n);
+    if (DAYS.some((k) => addYmd(today, k) === next)) setDay(next);
+  };
+  const swipe = useSwipe<HTMLDivElement>(() => step(1), () => step(-1));
 
   const isFav = (m: Match) => favs.has(m.home.id) || favs.has(m.away.id);
   // Only matches on Israeli TV, unless channels are unknown (past days, schedule failed or not out yet).
@@ -82,6 +90,9 @@ export default function Today() {
         }
       />
       <DateStrip day={day} today={today} onPick={setDay} />
+      {isToday && <InstallCard />}
+
+      <div ref={swipe} className="min-h-[60vh]">
 
       {/* Old notices from the stored copy would be misleading; wait for fresh data. */}
       <SourceNotice sources={stored ? undefined : d?.sources} />
@@ -125,6 +136,7 @@ export default function Today() {
       {d && d.date === day && !filtered && all.length > 0 && day > today && (
         <p className="mb-4 text-center text-xs text-slate-400">לוח השידורים ליום הזה עוד לא פורסם</p>
       )}
+      </div>
     </>
   );
 }

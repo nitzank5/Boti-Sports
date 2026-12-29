@@ -20,7 +20,7 @@ export function UpdatedAgo({
   if (error && iso) {
     return (
       <button type="button" onClick={onRefresh} className="text-xs font-medium text-amber-700" aria-label="רענון">
-        ↻ אין חיבור · מידע {fmtAgo(iso, now)}
+        ↻ אין חיבור<span className="hidden min-[360px]:inline"> · מידע {fmtAgo(iso, now)}</span>
       </button>
     );
   }
@@ -34,7 +34,10 @@ export function UpdatedAgo({
       <span className={loading ? 'animate-spin' : ''} aria-hidden>
         ↻
       </span>
-      {iso ? (fmtAgo(iso, now) === 'עכשיו' ? 'עודכן עכשיו' : `עודכן ${fmtAgo(iso, now)}`) : 'טוען…'}
+      {/* On a narrow screen (or large text) the arrow alone, so the screen's title keeps its room. */}
+      <span className="hidden whitespace-nowrap min-[360px]:inline">
+        {iso ? (fmtAgo(iso, now) === 'עכשיו' ? 'עודכן עכשיו' : `עודכן ${fmtAgo(iso, now)}`) : 'טוען…'}
+      </span>
     </button>
   );
 }

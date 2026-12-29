@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { startSync } from './lib/account';
+import { countVisit } from './lib/install';
 import { refreshPush } from './lib/push';
 import { openArticle, openMatch } from './lib/sheets';
 import type { NewsResponse } from '../shared/types';
@@ -12,6 +13,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+countVisit();
 
 // Preferences sync (no-op until the server has a database).
 startSync();

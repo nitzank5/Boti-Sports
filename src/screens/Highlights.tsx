@@ -26,14 +26,14 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
               <a href={h.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-2">
                 <span className="relative shrink-0">
                   {h.image ? (
-                    <img src={h.image} alt="" loading="lazy" className="h-[4.5rem] w-32 rounded-lg object-cover" />
+                    <img src={h.image} alt="" loading="lazy" className="h-[4.5rem] w-24 rounded-lg min-[360px]:w-32 object-cover" />
                   ) : (
-                    <span className="block h-[4.5rem] w-32 rounded-lg bg-slate-200" />
+                    <span className="block h-[4.5rem] w-24 rounded-lg min-[360px]:w-32 bg-slate-200" />
                   )}
                   <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-sm font-bold">{star}{h.title}</span>
+                  <span className="line-clamp-3 text-sm font-bold">{star}{h.title}</span>
                   <span className="mt-0.5 block text-xs text-slate-500">{meta} ↗</span>
                 </span>
               </a>
@@ -61,7 +61,7 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
             <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
               {playing !== h.id && (
                 <span className="relative shrink-0">
-                  <img src={`https://i.ytimg.com/vi/${h.id}/mqdefault.jpg`} alt="" loading="lazy" className="h-[4.5rem] w-32 rounded-lg object-cover" />
+                  <img src={`https://i.ytimg.com/vi/${h.id}/mqdefault.jpg`} alt="" loading="lazy" className="h-[4.5rem] w-24 rounded-lg min-[360px]:w-32 object-cover" />
                   <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
                 </span>
               )}
