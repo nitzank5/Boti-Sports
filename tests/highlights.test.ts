@@ -19,7 +19,7 @@ describe('YouTube highlights', () => {
 
 });
 
-import { parseList } from '../functions/_lib/sources/walla-highlights';
+import { parseList, parseMedia } from '../functions/_lib/sources/walla-highlights';
 
 describe('Walla highlights', () => {
   const item = (id: number, h3: string, p: string, date: string, style = '') =>
@@ -38,5 +38,11 @@ describe('Walla highlights', () => {
       ['walla:2', 'cup', [5, 3]],
     ]);
     expect(l[0]).toMatchObject({ title: '90 דקות לענאן חלאילי, קריסטל פאלאס חילצה 1:1 מפתיע מארסנל', published: '2026-12-27T20:53:00.000Z', url: 'https://sports.walla.co.il/item/1' });
+  });
+
+  it('reads the picture and the HLS video from the article', () => {
+    const page = `<meta property="og:image" content="https://images.wcdn.co.il/a.jpg"/><script>{"@type": "VideoObject", "contentUrl": "https://armageddon-media-proxy.walla.cloud/walla/destination/4129392/hls/1280x720/index.m3u8"}</script>`;
+    expect(parseMedia(page)).toEqual({ image: 'https://images.wcdn.co.il/a.jpg', video: 'https://armageddon-media-proxy.walla.cloud/walla/destination/4129392/hls/1280x720/index.m3u8' });
+    expect(parseMedia('<html></html>')).toEqual({ image: null, video: null });
   });
 });

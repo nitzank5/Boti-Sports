@@ -1,6 +1,7 @@
 // SOURCE: Walla Sports, "תקצירים" category — match reports with the highlights video.
 //   https://sports.walla.co.il/category/12928   (list: title, summary, date)
-//   https://sports.walla.co.il/item/{id}        (og:image, only for items not seen before)
+//   https://sports.walla.co.il/item/{id}        (picture and video, only for items not seen before)
+// The video: the article's schema.org VideoObject contentUrl, an HLS stream Walla serves to any site.
 // Football only (a basketball score is two digits), and only our competitions: a match between
 // two Ligat Ha'Al teams (the cup when the text says גביע) or two Premier League teams.
 import type { Highlight } from '../../../shared/types';
@@ -57,8 +58,14 @@ export function parseList(html: string): Highlight[] {
   return out;
 }
 
-export const parseImage = (html: string) => /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? null;
+/** The article's picture and highlights video (HLS); null when missing. */
+export function parseMedia(html: string): { image: string | null; video: string | null } {
+  return {
+    image: /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? null,
+    video: /"contentUrl":\s*"(https:[^"]+\.m3u8)"/.exec(html)?.[1] ?? null,
+  };
+}
 
 export const fetchWallaList = async () =>
   parseList(await fetchText('https://sports.walla.co.il/category/12928?r=1', { timeoutMs: 6000 }));
-export const fetchWallaImage = (url: string) => fetchText(url, { timeoutMs: 4000 }).then(parseImage, () => null);
+export const fetchWallaMedia = (url: string) => fetchText(url, { timeoutMs: 4000 }).then(parseMedia, () => null);

@@ -5,8 +5,9 @@ import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
 import { Empty, LoadError, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
+import HlsVideo from '../components/HlsVideo';
 
-/** Match highlights: the league's YouTube channel (plays here) and Walla (opens there); my teams first. */
+/** Match highlights: the league's YouTube channel and Walla, played here (a Walla report with no video opens there); my teams first. */
 export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
   const { data, error, loading, stored, reload } = useApi<HighlightsResponse>('/api/highlights');
   const favs = useFavorites();
@@ -20,6 +21,38 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
       {hs.map((h) => {
         const star = h.teams.some((t) => favs.has(t)) && '⭐ ';
         const meta = `${h.source === 'walla' ? 'וואלה ספורט' : 'יוטיוב'} · ${COMPS[h.league].name} · ${fmtAgo(h.published)}`;
+        if (h.source === 'walla' && h.video) {
+          return (
+            <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
+              {playing === h.id && (
+                <>
+                  <div className="aspect-video w-full bg-black">
+                    <HlsVideo src={h.video} poster={h.image} title={h.title} />
+                  </div>
+                  <a href={h.url} target="_blank" rel="noopener noreferrer" className="block px-3 pt-2 text-xs text-brand-600">
+                    לכתבה המלאה בוואלה ↗
+                  </a>
+                </>
+              )}
+              <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
+                {playing !== h.id && (
+                  <span className="relative shrink-0">
+                    {h.image ? (
+                      <img src={h.image} alt="" loading="lazy" className="h-[4.5rem] w-24 rounded-lg object-cover min-[360px]:w-32" />
+                    ) : (
+                      <span className="block h-[4.5rem] w-24 rounded-lg bg-slate-200 min-[360px]:w-32" />
+                    )}
+                    <span className="absolute inset-0 grid place-items-center text-2xl text-white drop-shadow">▶</span>
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-3 text-sm font-bold">{star}{h.title}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{meta}</span>
+                </span>
+              </button>
+            </li>
+          );
+        }
         if (h.source === 'walla') {
           return (
             <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">

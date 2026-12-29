@@ -264,6 +264,8 @@ export interface Highlight {
   /** Walla: the article page (opens there) and its picture. YouTube plays in place. */
   url?: string;
   image?: string | null;
+  /** Walla: the highlights video (HLS), played here; null when the article has none. */
+  video?: string | null;
 }
 
 export interface HighlightsResponse extends ApiEnvelope {
