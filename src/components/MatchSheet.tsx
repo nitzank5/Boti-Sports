@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import type { HighlightsResponse, LineupPlayer, MatchDetailResponse, MatchEvent, MatchStats, StatKey } from '../../shared/types';
+import type { HighlightsResponse, Match, MatchPreviewResponse, LineupPlayer, MatchDetailResponse, MatchEvent, MatchStats, StatKey } from '../../shared/types';
 import { highlightFor } from '../../shared/highlights';
 import HighlightPlayer from './HighlightPlayer';
+import FormDots from './FormDots';
 import { COMPS } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
@@ -29,12 +30,67 @@ export default function MatchSheet({ id }: { id: number }) {
       {data && (
         <>
           {m?.status === 'post' && <MatchHighlight data={data} />}
+          {m?.status === 'pre' && <Preview m={m} />}
           {data.events.length > 0 && <Timeline events={data.events} />}
           {data.stats && <Stats stats={data.stats} />}
           <Lineups data={data} />
         </>
       )}
     </SheetFrame>
+  );
+}
+
+/** Before kickoff: each team's form and their past meetings. */
+function Preview({ m }: { m: Match }) {
+  const { data } = useApi<MatchPreviewResponse>(`/api/preview?id=${m.id}`);
+  if (!data) return null;
+  const { form, meetings, record } = data;
+  if (form.home.length === 0 && form.away.length === 0 && meetings.length === 0) return null;
+  const name = (id: number) => (id === m.home.id ? m.home.short ?? m.home.name : id === m.away.id ? m.away.short ?? m.away.name : '');
+  return (
+    <>
+      {(form.home.length > 0 || form.away.length > 0) && (
+        <section>
+          <h3 className="mb-1 text-sm font-bold text-slate-700">כושר</h3>
+          <div className="divide-y divide-slate-100 rounded-xl bg-white px-3 shadow-sm">
+            {([[m.home.id, form.home], [m.away.id, form.away]] as const).map(([id, f]) => (
+              <div key={id} className="flex items-center justify-between gap-2 py-2">
+                <span className="truncate text-sm font-medium">{name(id)}</span>
+                {f.length > 0 ? <FormDots results={[...f]} size={6} /> : <span className="text-xs text-slate-400">אין נתונים</span>}
+              </div>
+            ))}
+          </div>
+          <p className="mt-1 text-[0.6875rem] text-slate-400">5 משחקים אחרונים בכל המסגרות, האחרון משמאל</p>
+        </section>
+      )}
+      {meetings.length > 0 && (
+        <section>
+          <h3 className="mb-1 text-sm font-bold text-slate-700">מפגשים קודמים</h3>
+          <div className="rounded-xl bg-white shadow-sm">
+            {record && (
+              <div className="tabular flex items-center justify-between border-b border-slate-100 px-3 py-2 text-center text-xs text-slate-500">
+                <span><b className="block text-lg text-slate-900">{record.homeWins}</b>{name(m.home.id)}</span>
+                <span><b className="block text-lg text-slate-900">{record.draws}</b>תיקו</span>
+                <span><b className="block text-lg text-slate-900">{record.awayWins}</b>{name(m.away.id)}</span>
+              </div>
+            )}
+            <ul className="divide-y divide-slate-100">
+              {meetings.map((x) => (
+                <li key={x.date + x.homeId} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 text-sm">
+                  <span className="truncate">{name(x.homeId)}</span>
+                  <span dir="ltr" className="tabular rounded bg-slate-100 px-2 font-bold">{x.awayScore} - {x.homeScore}</span>
+                  <span className="truncate text-left">{name(x.awayId)}</span>
+                  <span className="col-span-3 -mt-1 text-center text-[0.6875rem] text-slate-400">
+                    {x.date.split('-').reverse().join('.')}{x.competition && ` · ${x.competition}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {record && <p className="mt-1 text-[0.6875rem] text-slate-400">המאזן: {record.of === meetings.length ? `${record.of} המפגשים האחרונים` : `כל ${record.of} המפגשים הידועים, בכל המסגרות`}</p>}
+        </section>
+      )}
+    </>
   );
 }
 
@@ -139,7 +195,7 @@ const STATS: [StatKey, string][] = [
   ['offsides', 'נבדלים'],
 ];
 
-/** Team statistics (Premier League, from ESPN): one bar per stat, home on the right. */
+/** Team statistics (ESPN for the Premier League, ONE for Ligat Ha'Al): one bar per stat, home on the right. */
 function Stats({ stats }: { stats: MatchStats }) {
   const rows = STATS.filter(([k]) => stats[k]);
   if (rows.length === 0) return null;

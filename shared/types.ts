@@ -277,3 +277,24 @@ export interface Highlight {
 export interface HighlightsResponse extends ApiEnvelope {
   items: Highlight[]; // newest first, last 10 days
 }
+
+/** A past meeting of two teams (ONE ids). */
+export interface PastMeeting {
+  date: string; // YYYY-MM-DD
+  homeId: number;
+  awayId: number;
+  homeScore: number;
+  awayScore: number;
+  competition: string | null;
+}
+
+/** Before a match: each team's form and their past meetings. */
+export interface MatchPreviewResponse extends ApiEnvelope {
+  /** The last 5 results in all our competitions, oldest first. */
+  form: { home: ('W' | 'D' | 'L')[]; away: ('W' | 'D' | 'L')[] };
+  /** The latest meetings, newest first (at most 5). */
+  meetings: PastMeeting[];
+  /** All the meetings the source knows (Opta), or the shown ones (ESPN): this match's home team's view. */
+  record: { homeWins: number; draws: number; awayWins: number; of: number } | null;
+}
+

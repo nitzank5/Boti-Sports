@@ -1,5 +1,6 @@
 import type { Player, PlayerPosition, TeamMatch, TeamResponse } from '../../shared/types';
-import { form, resultFor, type Result } from '../../shared/form';
+import { form, resultFor } from '../../shared/form';
+import FormDots, { RESULT_STYLE } from './FormDots';
 import { useApi, useStored } from '../lib/api';
 import { toggleFavorite, useFavorites } from '../lib/favorites';
 import { fmtShortDate, fmtTime } from '../lib/format';
@@ -7,11 +8,6 @@ import { openMatch } from '../lib/sheets';
 import { SheetFrame } from './Sheet';
 import { LoadError, Logo, Segmented, Skeleton, SourceNotice } from './ui';
 
-const RESULT_STYLE: Record<Result, { label: string; cls: string }> = {
-  W: { label: 'נ', cls: 'bg-emerald-600 text-white' },
-  D: { label: 'ת', cls: 'bg-slate-400 text-white' },
-  L: { label: 'ה', cls: 'bg-red-500 text-white' },
-};
 
 const GROUPS: { pos: PlayerPosition; label: string }[] = [
   { pos: 'GK', label: 'שוערים' },
@@ -129,13 +125,7 @@ function MatchesView({ team }: { team: TeamResponse }) {
             <h3 className="text-sm font-bold">כושר</h3>
             <div className="text-xs text-slate-500">{last.length} משחקים אחרונים, האחרון משמאל</div>
           </div>
-          <div className="flex gap-1">
-            {last.map((r, i) => (
-              <span key={i} className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${RESULT_STYLE[r].cls}`}>
-                {RESULT_STYLE[r].label}
-              </span>
-            ))}
-          </div>
+          <FormDots results={last} />
         </section>
       )}
       {team.upcoming.length > 0 && <MatchList title="משחקים קרובים" matches={team.upcoming} teamId={team.id} />}

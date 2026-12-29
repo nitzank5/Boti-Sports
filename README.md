@@ -17,6 +17,7 @@
 | משחק: תוצאה חיה, אירועים והרכבים | ONE `https://www.one.co.il/api/matches/{id}` | `functions/_lib/sources/one-match.ts` |
 | פרמייר ליג: ספסל מלא וסטטיסטיקות | ESPN `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event={id}` (בלי מפתח; קבוצות עולות מוסיפים ל-`ESPN_TEAM` כל קיץ) | `functions/_lib/sources/espn-match.ts` |
 | ליגת העל: סטטיסטיקות משחק (Opta) | ONE `https://api.one.co.il/JSON/v6/Match/{id}/Statistics/` (רק כיסוי מלא: בגביע הנתונים חלקיים ולא מוצגים) | `functions/_lib/sources/one-stats.ts` |
+| לפני משחק: מפגשים קודמים | ליגת העל: Opta דרך ONE `https://www.one.co.il/api/match/{id}/opta/1/MA8` (מתפרסם קרוב למשחק, כ-1MB); פרמייר ליג: ESPN `summary` (`seasonseries`, 5 אחרונים). כושר: ONE team API | `functions/_lib/sources/opta-preview.ts`, `espn-match.ts` |
 | תקצירים: ליגת העל (ערוץ היוטיוב של מנהלת הליגות; Sky Sports נוסה ונחסם בישראל) | יוטיוב `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF…` (בלי מפתח; 15 הסרטונים האחרונים, נשמרים 10 ימים ב-D1 בטבלה `highlights`) | `functions/_lib/sources/youtube-highlights.ts` |
 | תקצירים: וואלה ספורט (הווידאו מתנגן אצלנו; כתבה בלי וידאו נפתחת בוואלה) | `https://sports.walla.co.il/category/12928`; תמונה (og:image) ווידאו HLS (VideoObject contentUrl) מעמוד הכתבה, עד 6 חדשות בכל קריאה | `functions/_lib/sources/walla-highlights.ts` |
 | סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
@@ -49,7 +50,7 @@
 | `/api/today` | משחקי היום בשלוש הליגות, חיים קודם, עם ערוץ שידור | 30 שניות |
 | `/api/upcoming` | משחקים שטרם שוחקו ב-30 הימים הבאים, עם ערוץ כש-ONE כבר פרסם אותו | 10 דקות |
 | `/api/broadcasts` | שידורי ספורט ל-7 ימים, עם דגל `football` | שעה |
-| `/api/standings?league=isr\|epl\|ucl` | טבלה, ו-10 מלכי השערים והבישולים לפי ONE | 10 דקות |
+| `/api/standings?league=isr\|epl\|ucl` | טבלה (בזמן משחקים: טבלה חיה, `shared/live-table.ts`), ו-10 מלכי השערים והבישולים לפי ONE | 30 שניות בזמן משחקים; אחרת 10 דקות, עד השריקה הבאה |
 | `/api/rounds?league=isr\|epl\|ucl[&round=מחזור 14]` | משחקי מחזור אחד ותוצאות (ברירת מחדל: המחזור הנוכחי), ורשימת המחזורים | דקה |
 | `/api/news?league=isr\|epl\|ucl\|all` | חדשות ממוזגות, החדשות ביותר קודם | 10 דקות |
 | `/api/match?id=481379` | משחק אחד: תוצאה, מהלך המשחק והרכבים (רק משחקים משלוש הליגות) | 30 שניות |
@@ -57,6 +58,7 @@
 | `/api/article?id=sport1:123` | עד 3 פסקאות פתיחה של כתבת ספורט 1, לתצוגה המקדימה | שעה |
 | `/api/calendar.ics?teams=3,22` | יומן iCalendar של משחקי הקבוצות (עד 8), להרשמה באייפון / Google | חצי שעה |
 | `/api/me`, `/api/sync` | העדפות משתמש וסנכרון בין מכשירים (D1) | ללא |
+| `/api/preview?id=` | לפני משחק: כושר (5 אחרונים) ומפגשים קודמים עם מאזן; cache שעה | — |
 | `/api/health` | מריץ כל parser בזמן אמת ומדווח כמה פריטים חזרו (ללא cache) | — |
 
 - **סטטוס לכל מקור:** כל תשובה כוללת `sources[]`. אם מקור נכשל, מוחזר העותק התקין האחרון (נשמר עד יומיים) עם `stale: true`, והממשק מציג הודעה קטנה באותו אזור בלבד.
