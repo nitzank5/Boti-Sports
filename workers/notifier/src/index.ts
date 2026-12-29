@@ -7,12 +7,14 @@ import { sanitizePushOpts } from '../../../shared/push';
 import { sanitizePrefs } from '../../../shared/prefs';
 import { pushSchema, sendPush, vapidKeys, VAPID_SUBJECT, type SubRow } from '../../../functions/_lib/webpush';
 import { jerusalemDate, addDays } from '../../../functions/_lib/time';
-import { digestNotes, highlightNotes, isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
+import { digestNotes, highlightNotes, isQuietHour, sourceAlerts, type SourceState, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
 
 interface Env {
   DB: D1Database;
   SITE: string; // https://boti-sports.pages.dev
   NEWS_EVERY_MIN?: string; // how often to look for news (default 5)
+  /** Devices (ids as Settings shows them, comma-separated) told when a source of the site breaks. */
+  ADMIN_DEVICES?: string;
 }
 
 const getJson = async <T>(url: string): Promise<T | null> => {
@@ -50,10 +52,24 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
     })),
   );
   const recipients = subs.map((s) => s.rec);
-  const allFavs = new Set(recipients.flatMap((r) => [...r.favorites]));
-  if (allFavs.size === 0) return { sent: 0, failed: 0 };
-
   const out: Outgoing[] = [];
+
+  // The site's sources, every half hour: tell the owner's devices when one has been down for a while.
+  const admins = new Set((env.ADMIN_DEVICES ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+  if (admins.size > 0 && new Date(now).getUTCMinutes() % 30 === 19) {
+    const health = await getJson<Record<string, string>>(`${env.SITE}/api/health`);
+    if (health) {
+      const saved = await db.prepare("SELECT v FROM push_meta WHERE k = 'source_state'").first<{ v: string }>();
+      const { state, alerts } = sourceAlerts(health, saved ? (JSON.parse(saved.v) as SourceState) : {}, now);
+      await db.prepare("INSERT OR REPLACE INTO push_meta (k, v) VALUES ('source_state', ?)").bind(JSON.stringify(state)).run();
+      for (const a of alerts)
+        for (const r of recipients.filter((x) => admins.has(x.id)))
+          out.push({ key: `${a.key}:${r.id}`, to: r, msg: { title: a.title, body: a.body, tag: a.key, url: '/api/health' } });
+    }
+  }
+  const allFavs = new Set(recipients.flatMap((r) => [...r.favorites]));
+  if (allFavs.size === 0 && out.length === 0) return { sent: 0, failed: 0 };
+
   const newsTitles = new Map<Outgoing, string>();
   const updates: D1PreparedStatement[] = [];
 

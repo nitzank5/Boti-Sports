@@ -215,3 +215,36 @@ describe('match highlights', async () => {
     expect(highlightNotes([match()], [yt], rs, morning)).toEqual([]); // not finished
   });
 });
+
+describe('source alerts', async () => {
+  const { sourceAlerts } = await import('../workers/notifier/src/plan');
+  const T = Date.parse('2026-12-15T10:00:00Z'); // 12:00 Jerusalem
+  const h = (walla: string) => ({ 'walla · highlights': walla, ynet: 'ok (12)', 'notifier (minutes since last run)': 'FAIL: last run 30 min ago' });
+
+  it('reports a source failing for two hours, once, then when it is back', () => {
+    let r = sourceAlerts(h('FAIL: timeout'), {}, T);
+    expect(r.alerts).toEqual([]);
+    expect(r.state).toEqual({ 'walla · highlights': { since: T, told: false } }); // not the notifier itself
+    r = sourceAlerts(h('EMPTY'), r.state, T + 90 * 60_000);
+    expect(r.alerts).toEqual([]);
+    r = sourceAlerts(h('FAIL: timeout'), r.state, T + 120 * 60_000);
+    expect(r.alerts).toEqual([{ key: `src:walla · highlights:${T}`, title: '⚠️ מקור לא עובד: walla · highlights', body: 'FAIL: timeout · מאז 12:00' }]);
+    r = sourceAlerts(h('FAIL: timeout'), r.state, T + 150 * 60_000);
+    expect(r.alerts).toEqual([]);
+    r = sourceAlerts(h('ok (14)'), r.state, T + 180 * 60_000);
+    expect(r.alerts.map((a) => a.title)).toEqual(['✅ חזר לעבוד: walla · highlights']);
+    expect(r.state).toEqual({});
+  });
+
+  it('a short failure is forgotten; at night the report waits for the morning', () => {
+    let r = sourceAlerts(h('FAIL: x'), {}, T);
+    r = sourceAlerts(h('ok (3)'), r.state, T + 30 * 60_000);
+    expect(r).toEqual({ state: {}, alerts: [] });
+    const night = Date.parse('2026-12-15T22:00:00Z'); // 00:00
+    r = sourceAlerts(h('FAIL: x'), {}, night);
+    r = sourceAlerts(h('FAIL: x'), r.state, night + 3 * 3600_000); // 03:00
+    expect(r.alerts).toEqual([]);
+    r = sourceAlerts(h('FAIL: x'), r.state, night + 7.5 * 3600_000); // 07:30
+    expect(r.alerts.length).toBe(1);
+  });
+});

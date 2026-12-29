@@ -112,3 +112,11 @@ export async function refreshPush(): Promise<void> {
 }
 
 export { DEFAULT_PUSH_OPTS };
+
+/** This device's id as the notifier knows it (start of the endpoint's SHA-256), to name it in its settings. */
+export async function deviceId(): Promise<string | null> {
+  const sub = await (await registration())?.pushManager.getSubscription();
+  if (!sub) return null;
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint)));
+  return [...d.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}

@@ -17,6 +17,8 @@ database_id = "69ac552e-70ac-4eb3-b4e8-bdb9efd354cf"
 
 [vars]
 SITE = "https://boti-sports.pages.dev"
+# Devices told when a source of the site breaks: "מזהה מכשיר" from Settings, comma-separated.
+ADMIN_DEVICES = ""
 
 [observability]
 enabled = true

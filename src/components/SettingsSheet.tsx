@@ -7,7 +7,7 @@ import { useFavorites } from '../lib/favorites';
 import { openSheet } from '../lib/sheets';
 import { setFontSize, useFontSize, type FontSize } from '../lib/fontSize';
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme';
-import { disablePush, enablePush, getPushInfo, pushSupport, sendTestPush, setPushOpts, usePush } from '../lib/push';
+import { deviceId, disablePush, enablePush, getPushInfo, pushSupport, sendTestPush, setPushOpts, usePush } from '../lib/push';
 import { BackChevron } from './icons';
 import { SheetFrame } from './Sheet';
 import { Segmented } from './ui';
@@ -190,8 +190,10 @@ function PushSection({ favs }: { favs: Set<number> }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [info, setInfo] = useState<PushInfo | null>(null);
+  const [device, setDevice] = useState<string | null>(null);
   useEffect(() => {
     if (on) void getPushInfo().then(setInfo);
+    if (on) void deviceId().then(setDevice);
   }, [on]);
   const notifierUp = !!info?.notifierLastRun && Date.now() - info.notifierLastRun < 5 * 60_000;
 
@@ -264,6 +266,7 @@ function PushSection({ favs }: { favs: Set<number> }) {
             {info && !notifierUp && (
               <p className="mt-2 text-xs text-amber-700">שרת ההתראות עוד לא פעיל: התראת בדיקה תעבוד, תזכורות וגולים עוד לא.</p>
             )}
+            {device && <p className="mt-2 text-[0.6875rem] text-slate-400">מזהה מכשיר: <span className="select-all font-mono" dir="ltr">{device}</span></p>}
           </>
         )}
         {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}

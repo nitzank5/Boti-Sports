@@ -282,3 +282,40 @@ export function highlightNotes(
   return out;
 }
 
+/** A source that has been failing this long is reported (short failures fix themselves). */
+export const SOURCE_DOWN_MS = 2 * 3600_000;
+
+/** Per check of /api/health: since when it fails, and whether that was reported. */
+export type SourceState = Record<string, { since: number; told: boolean }>;
+
+/**
+ * Compare a /api/health result with the saved state: what to report to the site's owner.
+ * A source is "down" after SOURCE_DOWN_MS of failing; "back" once it works again after a report.
+ * At night nothing is reported (and stays pending until the morning).
+ */
+export function sourceAlerts(
+  health: Record<string, string>,
+  state: SourceState,
+  now: number,
+): { state: SourceState; alerts: { key: string; title: string; body: string }[] } {
+  const next: SourceState = {};
+  const alerts: { key: string; title: string; body: string }[] = [];
+  const quiet = isQuietHour(now);
+  for (const [name, result] of Object.entries(health)) {
+    if (name.startsWith('notifier')) continue; // a stopped notifier cannot report itself
+    const was = state[name];
+    if (result.startsWith('ok')) {
+      if (was?.told && !quiet) alerts.push({ key: `srcok:${name}:${was.since}`, title: `✅ חזר לעבוד: ${name}`, body: 'המקור עונה שוב כרגיל' });
+      else if (was?.told) next[name] = was; // tell in the morning
+      continue;
+    }
+    const since = was?.since ?? now;
+    const told = was?.told ?? false;
+    if (!told && now - since >= SOURCE_DOWN_MS && !quiet) {
+      alerts.push({ key: `src:${name}:${since}`, title: `⚠️ מקור לא עובד: ${name}`, body: `${result.slice(0, 120)} · מאז ${fmtTime(new Date(since).toISOString())}` });
+      next[name] = { since, told: true };
+    } else next[name] = { since, told };
+  }
+  return { state: next, alerts };
+}
+
