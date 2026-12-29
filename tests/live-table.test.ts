@@ -53,3 +53,24 @@ describe('live table, a team with an extra match (a qualifier)', () => {
     expect(t.find((r) => r.teamId === 1)?.live).toMatchObject({ goalsFor: 0, goalsAgainst: 3 }); // still shows its score
   });
 });
+
+describe('live table, when the official table already counts the match in play', () => {
+  it('replaces the stale score it counted with the current one (29.12: Maccabi Haifa 2-1, table at 1-1)', () => {
+    // Team 1 vs team 4 in play, 2-1 now; the table counted it at 1-1 (played 3, +1 point, +1:+1 goals).
+    const stale = rows.map((r) =>
+      r.teamId === 1 ? { ...r, played: 3, draws: 1, points: 7, goalsFor: 4, goalsAgainst: 4 }
+      : r.teamId === 4 ? { ...r, played: 3, draws: 1, points: 2, goalsFor: 2, goalsAgainst: 2 } : r); // its finished: 1:1
+    const t = liveRows(stale, [...history, match(1, 4, 'live', 2, 1)], NOW)!;
+    expect(t.find((r) => r.teamId === 1)).toMatchObject({ played: 3, points: 9, draws: 0, wins: 1, goalsFor: 5, goalsAgainst: 4, goalDifference: 1 });
+    expect(t.find((r) => r.teamId === 4)).toMatchObject({ played: 3, points: 1, draws: 0, losses: 1, goalsFor: 2, goalsAgainst: 3 });
+  });
+
+  it('marks moves against the table before the matches in play', () => {
+    // Team 3 (3 pts, 3rd) beats team 2 (4 pts, 2nd) 1-0; the table counted it at 0-0. Team 3 tops team 1 on goal difference.
+    const stale = rows.map((r) =>
+      r.teamId === 2 ? { ...r, played: 3, draws: 1, points: 5, goalsFor: 2, goalsAgainst: 2 } // finished: 2:2, so 0-0 counted
+      : r.teamId === 3 ? { ...r, played: 3, draws: 1, points: 4, goalsFor: 2, goalsAgainst: 2 } : r);
+    const t = liveRows(stale, [...history, match(2, 3, 'live', 0, 1)], NOW)!;
+    expect(t.map((r) => [r.teamId, r.points, r.move ?? 0])).toEqual([[3, 6, 2], [1, 6, -1], [2, 4, -1], [4, 1, 0]]);
+  });
+});
