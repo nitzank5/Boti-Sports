@@ -16,6 +16,7 @@
 | משחקים, תוצאות חיות ודקה, טבלאות | ONE `https://www.one.co.il/api/league/{1,5,14}` | `functions/_lib/sources/one-league.ts` |
 | משחק: תוצאה חיה, אירועים והרכבים | ONE `https://www.one.co.il/api/matches/{id}` | `functions/_lib/sources/one-match.ts` |
 | פרמייר ליג: ספסל מלא וסטטיסטיקות | ESPN `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event={id}` (בלי מפתח; קבוצות עולות מוסיפים ל-`ESPN_TEAM` כל קיץ) | `functions/_lib/sources/espn-match.ts` |
+| ליגת העל: סטטיסטיקות משחק (Opta) | ONE `https://api.one.co.il/JSON/v6/Match/{id}/Statistics/` (רק כיסוי מלא: בגביע הנתונים חלקיים ולא מוצגים) | `functions/_lib/sources/one-stats.ts` |
 | תקצירים: ליגת העל (ערוץ היוטיוב של מנהלת הליגות; Sky Sports נוסה ונחסם בישראל) | יוטיוב `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF…` (בלי מפתח; 15 הסרטונים האחרונים, נשמרים 10 ימים ב-D1 בטבלה `highlights`) | `functions/_lib/sources/youtube-highlights.ts` |
 | תקצירים: וואלה ספורט (הווידאו מתנגן אצלנו; כתבה בלי וידאו נפתחת בוואלה) | `https://sports.walla.co.il/category/12928`; תמונה (og:image) ווידאו HLS (VideoObject contentUrl) מעמוד הכתבה, עד 6 חדשות בכל קריאה | `functions/_lib/sources/walla-highlights.ts` |
 | סגלי קבוצות | ONE `https://www.one.co.il/api/team/{id}` | `functions/_lib/sources/one-team.ts` |
