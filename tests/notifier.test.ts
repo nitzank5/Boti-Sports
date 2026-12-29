@@ -185,3 +185,33 @@ describe('morning digest', async () => {
     expect(o.msg.url).toBe('/#today');
   });
 });
+
+describe('match highlights', async () => {
+  const { highlightNotes } = await import('../workers/notifier/src/plan');
+  const { highlightFor } = await import('../shared/highlights');
+  type H = import('../shared/types').Highlight;
+  const at = (min: number) => new Date(K + min * 60_000).toISOString();
+  const yt: H = { id: 'yt1', source: 'youtube', league: 'isr', title: 'מכבי ת"א - הפועל ב"ש 2-1', published: at(200), teams: [3, 9] };
+  const walla: H = { id: 'walla:1', source: 'walla', league: 'isr', title: 'מכבי ת"א ניצחה', published: at(120), teams: [9, 3, 17], video: 'https://x/index.m3u8', url: 'https://w/1' };
+  const noVideo: H = { ...walla, id: 'walla:2', video: null };
+  const other: H = { ...yt, id: 'yt2', teams: [3, 17] };
+  const old: H = { ...yt, id: 'yt3', published: at(-3 * 24 * 60) }; // before kickoff: the previous meeting
+
+  it('finds the match video: the league first, then Walla with a video; same pair, after kickoff', () => {
+    expect(highlightFor(match(), [walla, yt, other, old])?.id).toBe('yt1');
+    expect(highlightFor(match(), [noVideo, walla, other])?.id).toBe('walla:1');
+    expect(highlightFor(match(), [noVideo, other, old])).toBeNull();
+  });
+
+  it('tells the fans once the video is up, not at night, not when switched off', () => {
+    const fin = match({ status: 'post' });
+    const now = K + 230 * 60_000; // 23:50, quiet hours
+    const morning = Date.parse('2026-12-16T07:30:00Z'); // 09:30
+    const rs = [{ ...fan(), since: 0 }, { ...fan({ id: 'b2', opts: { ...DEFAULT_PUSH_OPTS, highlights: false } }), since: 0 }];
+    expect(highlightNotes([fin], [yt], rs, now)).toEqual([]); // quiet hours
+    const out = highlightNotes([fin], [yt, walla], rs, morning);
+    expect(out.map((o) => o.key)).toEqual(['hl:7:a1']);
+    expect(out[0].msg).toMatchObject({ title: '📺 התקציר עלה: מכבי ת"א - הפועל ב"ש', url: '/?match=7#today' });
+    expect(highlightNotes([match()], [yt], rs, morning)).toEqual([]); // not finished
+  });
+});

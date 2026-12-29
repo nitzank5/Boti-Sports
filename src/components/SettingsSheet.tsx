@@ -178,6 +178,7 @@ const TOGGLES: { key: Exclude<keyof PushOpts, 'remind' | 'muted'>; label: string
   { key: 'reds', label: 'כרטיס אדום' },
   { key: 'final', label: 'סיום משחק' },
   { key: 'news', label: 'חדשות על הקבוצות שלי' },
+  { key: 'highlights', label: 'תקציר המשחק עלה' },
   { key: 'digest', label: 'סיכום בוקר (08:30): מי משחק היום' },
 ];
 
@@ -272,7 +273,7 @@ function PushSection({ favs }: { favs: Set<number> }) {
   );
 }
 
-const KIND_LABEL: Record<PushKind, string> = { remind: 'תזכורת', lineup: 'הרכב', goals: 'גול', reds: 'אדום', final: 'סיום', news: 'חדשות' };
+const KIND_LABEL: Record<PushKind, string> = { remind: 'תזכורת', lineup: 'הרכב', goals: 'גול', reds: 'אדום', final: 'סיום', news: 'חדשות', highlights: 'תקציר' };
 
 /** Per team: tap a kind to switch it off (or back on) for that team only. */
 function PerTeam({ favs, opts, onChange }: { favs: Set<number>; opts: PushOpts; onChange: (p: Partial<PushOpts>) => void }) {

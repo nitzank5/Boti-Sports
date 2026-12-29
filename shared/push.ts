@@ -3,8 +3,8 @@
 export const REMIND_CHOICES = [0, 15, 30, 45, 60] as const; // minutes before kickoff; 0 = off
 
 /** The kinds of notification, as they can be switched off per team. */
-export type PushKind = 'remind' | 'lineup' | 'goals' | 'reds' | 'final' | 'news';
-export const PUSH_KINDS: PushKind[] = ['remind', 'lineup', 'goals', 'reds', 'final', 'news'];
+export type PushKind = 'remind' | 'lineup' | 'goals' | 'reds' | 'final' | 'news' | 'highlights';
+export const PUSH_KINDS: PushKind[] = ['remind', 'lineup', 'goals', 'reds', 'final', 'news', 'highlights'];
 
 export interface PushOpts {
   remind: number; // one of REMIND_CHOICES
@@ -13,12 +13,13 @@ export interface PushOpts {
   reds: boolean;
   final: boolean; // final whistle
   news: boolean; // articles about my teams
+  highlights: boolean; // the match highlights video is up
   digest: boolean; // morning summary: my teams' matches today
   /** Per team (ONE id): kinds switched off for that team only. Missing = everything on. */
   muted: Record<string, PushKind[]>;
 }
 
-export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true, news: true, digest: true, muted: {} };
+export const DEFAULT_PUSH_OPTS: PushOpts = { remind: 45, lineup: true, goals: true, reds: true, final: true, news: true, highlights: true, digest: true, muted: {} };
 
 export function sanitizePushOpts(v: unknown): PushOpts {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
@@ -30,6 +31,7 @@ export function sanitizePushOpts(v: unknown): PushOpts {
     reds: bool('reds'),
     final: bool('final'),
     news: bool('news'),
+    highlights: bool('highlights'),
     digest: bool('digest'),
     muted: sanitizeMuted(o.muted),
   };

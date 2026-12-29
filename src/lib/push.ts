@@ -4,15 +4,14 @@ import { useSyncExternalStore } from 'react';
 import type { PushInfo, PushOpts } from '../../shared/push';
 import { DEFAULT_PUSH_OPTS, sanitizePushOpts } from '../../shared/push';
 import { userId } from './account';
+import { isInstalled, isIos } from './install';
 
 const OPTS_KEY = 'push-opts';
 
 /** Why notifications can't be offered here, or 'ok'. */
 export type PushSupport = 'ok' | 'ios-install' | 'unsupported';
 export function pushSupport(): PushSupport {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
-  const installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (ios && !installed) return 'ios-install'; // iPhone: only from the home-screen app (iOS 16.4+)
+  if (isIos() && !isInstalled()) return 'ios-install'; // iPhone: only from the home-screen app (iOS 16.4+)
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   return 'ok';
 }

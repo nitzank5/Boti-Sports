@@ -2,12 +2,12 @@
 // notifications to the devices saved by the site (D1, same database as the site).
 // It reads match data from the site's own API (already cached and corrected there), so it
 // stays small: no scraping here. See README "התראות".
-import type { MatchDetailResponse, NewsResponse, TodayResponse, Match, StoryKind } from '../../../shared/types';
+import type { HighlightsResponse, MatchDetailResponse, NewsResponse, TodayResponse, Match, StoryKind } from '../../../shared/types';
 import { sanitizePushOpts } from '../../../shared/push';
 import { sanitizePrefs } from '../../../shared/prefs';
 import { pushSchema, sendPush, vapidKeys, VAPID_SUBJECT, type SubRow } from '../../../functions/_lib/webpush';
 import { jerusalemDate, addDays } from '../../../functions/_lib/time';
-import { digestNotes, isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
+import { digestNotes, highlightNotes, isQuietHour, lineupNotes, liveNotes, needsDetail, newsNotes, reminders, snapshot, type Outgoing, type Recipient, type SentNews, type Snapshot } from './plan';
 
 interface Env {
   DB: D1Database;
@@ -57,10 +57,6 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   const newsTitles = new Map<Outgoing, string>();
   const updates: D1PreparedStatement[] = [];
 
-  // Highlights: a YouTube feed holds only the last 15 videos, so the site keeps what it sees in D1.
-  // Asking every half hour keeps that list whole on busy weekends, even when nobody opens the site.
-  if (new Date(now).getUTCMinutes() % 30 === 7) await fetch(`${env.SITE}/api/highlights`).catch(() => {});
-
   // News about my teams: every few minutes (the site refreshes its news every 10).
   const every = Math.max(1, Number(env.NEWS_EVERY_MIN) || 5);
   if (new Date(now).getUTCMinutes() % every === 0 && !isQuietHour(now) && recipients.some((r) => r.opts.news && r.favorites.size > 0)) {
@@ -90,6 +86,18 @@ export async function run(env: Env, now = Date.now()): Promise<{ sent: number; f
   const mine = [...seen.values()].filter((m) => allFavs.has(m.home.id) || allFavs.has(m.away.id));
   out.push(...reminders(mine, recipients, now));
   out.push(...digestNotes(mine.filter((m) => jerusalemDate(new Date(m.kickoff)) === today), recipients, today, now));
+
+  // Highlights, every half hour: the site keeps what it sees in D1 (a feed holds only its latest
+  // videos), so asking keeps that list whole even when nobody opens the site. Then tell the fans
+  // of a finished match (today's or yesterday's) that its video is up.
+  if (new Date(now).getUTCMinutes() % 30 === 7) {
+    const [hl, yesterday] = await Promise.all([
+      getJson<HighlightsResponse>(`${env.SITE}/api/highlights`),
+      getJson<TodayResponse>(`${env.SITE}/api/today?date=${addDays(today, -1)}`),
+    ]);
+    const finished = [...mine, ...(yesterday?.matches ?? []).filter((m) => allFavs.has(m.home.id) || allFavs.has(m.away.id))];
+    if (hl) out.push(...highlightNotes(finished, hl.items, subs.map((x) => x.rec), now));
+  }
 
   // Saved state of these matches.
   const ids = mine.map((m) => m.id);

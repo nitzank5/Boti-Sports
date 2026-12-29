@@ -1,5 +1,7 @@
-import { useRef } from 'react';
-import type { LineupPlayer, MatchDetailResponse, MatchEvent, MatchStats, StatKey } from '../../shared/types';
+import { useRef, useState } from 'react';
+import type { HighlightsResponse, LineupPlayer, MatchDetailResponse, MatchEvent, MatchStats, StatKey } from '../../shared/types';
+import { highlightFor } from '../../shared/highlights';
+import HighlightPlayer from './HighlightPlayer';
 import { COMPS } from '../../shared/types';
 import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
@@ -26,12 +28,34 @@ export default function MatchSheet({ id }: { id: number }) {
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={8} />)}
       {data && (
         <>
+          {m?.status === 'post' && <MatchHighlight data={data} />}
           {data.events.length > 0 && <Timeline events={data.events} />}
           {data.stats && <Stats stats={data.stats} />}
           <Lineups data={data} />
         </>
       )}
     </SheetFrame>
+  );
+}
+
+/** A finished match: its highlights video, when one is up. */
+function MatchHighlight({ data }: { data: MatchDetailResponse }) {
+  const { data: hl } = useApi<HighlightsResponse>('/api/highlights');
+  const [open, setOpen] = useState(false);
+  const h = hl && highlightFor(data.match, hl.items);
+  if (!h) return null;
+  return (
+    <section className="overflow-hidden rounded-xl bg-white shadow-sm">
+      {open ? (
+        <HighlightPlayer h={h} />
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-brand-600">
+          <span aria-hidden>▶</span> תקציר המשחק
+          <span className="text-xs font-normal text-slate-500">· {h.source === 'youtube' ? 'מנהלת הליגות' : 'וואלה ספורט'}</span>
+        </button>
+      )}
+      {open && <div className="pb-2" />}
+    </section>
   );
 }
 

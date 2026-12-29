@@ -3,7 +3,8 @@ import type { PushMessage, PushOpts } from '../../../shared/push';
 import type { PushKind } from '../../../shared/push';
 import { DIGEST_AT, DIGEST_UNTIL_HOUR, NEWS_PER_DAY, NEWS_QUIET, wantsKind } from '../../../shared/push';
 import { mainTeam, norm } from '../../../shared/teams';
-import type { Match, MatchEvent, StoryKind } from '../../../shared/types';
+import type { Highlight, Match, MatchEvent, StoryKind } from '../../../shared/types';
+import { highlightFor } from '../../../shared/highlights';
 import { COMPS } from '../../../shared/types';
 
 export const LINEUP_FROM_MS = 90 * 60_000; // ONE posts lineups ~30-60 min before kickoff
@@ -252,3 +253,32 @@ export function digestNotes(matches: Match[], recipients: Recipient[], today: st
   }
   return out;
 }
+
+/** Highlights older than this are not announced (a quiet night delays them to the morning). */
+export const HIGHLIGHT_MAX_AGE_MS = 12 * 3600_000;
+
+/** "The highlights are up": once per match, for a favourite team's finished match. */
+export function highlightNotes(
+  matches: Match[],
+  items: Highlight[],
+  recipients: (Recipient & { since: number })[],
+  now: number,
+): Outgoing[] {
+  if (isQuietHour(now)) return [];
+  const out: Outgoing[] = [];
+  for (const m of matches) {
+    if (m.status !== 'post') continue;
+    const h = highlightFor(m, items);
+    if (!h || now - Date.parse(h.published) > HIGHLIGHT_MAX_AGE_MS) continue;
+    for (const r of recipients) {
+      if (!wants(r, m, 'highlights') || Date.parse(h.published) < r.since) continue;
+      out.push({
+        key: `hl:${m.id}:${r.id}`,
+        to: r,
+        msg: { title: `📺 התקציר עלה: ${name(m.home)} - ${name(m.away)}`, body: h.title, tag: `hl-${m.id}`, url: matchUrl(m) },
+      });
+    }
+  }
+  return out;
+}
+

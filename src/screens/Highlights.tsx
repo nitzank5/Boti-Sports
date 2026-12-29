@@ -5,7 +5,7 @@ import { useApi } from '../lib/api';
 import { useFavorites } from '../lib/favorites';
 import { fmtAgo } from '../lib/format';
 import { Empty, LoadError, ScreenHeader, Skeleton, SourceNotice, UpdatedAgo } from '../components/ui';
-import HlsVideo from '../components/HlsVideo';
+import HighlightPlayer from '../components/HighlightPlayer';
 
 /** Match highlights: the league's YouTube channel and Walla, played here (a Walla report with no video opens there); my teams first. */
 export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
@@ -24,16 +24,7 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
         if (h.source === 'walla' && h.video) {
           return (
             <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
-              {playing === h.id && (
-                <>
-                  <div className="aspect-video w-full bg-black">
-                    <HlsVideo src={h.video} poster={h.image} title={h.title} />
-                  </div>
-                  <a href={h.url} target="_blank" rel="noopener noreferrer" className="block px-3 pt-2 text-xs text-brand-600">
-                    לכתבה המלאה בוואלה ↗
-                  </a>
-                </>
-              )}
+              {playing === h.id && <HighlightPlayer h={h} />}
               <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
                 {playing !== h.id && (
                   <span className="relative shrink-0">
@@ -75,22 +66,7 @@ export default function Highlights({ tabs }: { tabs: React.ReactNode }) {
         }
         return (
           <li key={h.id} className="overflow-hidden rounded-xl bg-white shadow-sm">
-            {playing === h.id && (
-              <>
-                <div className="aspect-video w-full bg-black">
-                  <iframe
-                    className="h-full w-full"
-                    src={`https://www.youtube-nocookie.com/embed/${h.id}?autoplay=1&playsinline=1&rel=0`}
-                    title={h.title}
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    allowFullScreen
-                  />
-                </div>
-                <a href={`https://www.youtube.com/watch?v=${h.id}`} target="_blank" rel="noopener noreferrer" className="block px-3 pt-2 text-xs text-brand-600">
-                  לא מתנגן? לפתוח ביוטיוב ↗
-                </a>
-              </>
-            )}
+            {playing === h.id && <HighlightPlayer h={h} />}
             <button type="button" onClick={() => setPlaying(playing === h.id ? null : h.id)} className="flex w-full items-center gap-3 p-2 text-right">
               {playing !== h.id && (
                 <span className="relative shrink-0">
