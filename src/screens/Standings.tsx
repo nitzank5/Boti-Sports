@@ -46,6 +46,12 @@ function TableView({ data, error, stored, reload, favs }: {
       <SourceNotice sources={stored ? undefined : data?.sources} />
       {!data && (error ? <LoadError onRetry={reload} /> : <Skeleton rows={10} />)}
       {empty && <Empty>הטבלה לא זמינה כרגע</Empty>}
+      {data?.live && (
+        <p className="mb-2 flex items-center gap-1.5 rounded-lg bg-live-50 px-3 py-2 text-xs font-medium text-live-600">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-live-500" />
+          טבלה חיה: כוללת את המשחקים שרצים עכשיו
+        </p>
+      )}
 
       {data?.groups.map((g) => (
         <section key={g.name || 'main'} className="mb-4">
@@ -70,11 +76,21 @@ function TableView({ data, error, stored, reload, favs }: {
                   <tr key={r.teamId} className={`border-t border-slate-100 ${favs.has(r.teamId) ? 'bg-amber-50 font-bold' : ''}`}>
                     <td className="py-2 text-center text-slate-500" style={{ boxShadow: r.zoneColor ? `inset -3px 0 ${r.zoneColor}` : undefined }}>
                       {r.position}
+                      {r.move != null && (
+                        <span className={`block text-[0.625rem] leading-none ${r.move > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                          {r.move > 0 ? `▲${r.move}` : `▼${-r.move}`}
+                        </span>
+                      )}
                     </td>
                     <td className="max-w-0 py-2">
                       <button type="button" onClick={() => openTeam(r.teamId)} className="flex w-full items-center gap-2 text-right">
                         <Logo src={r.logo} size={20} />
                         <span className="truncate font-medium">{favs.has(r.teamId) && '⭐ '}{r.name}</span>
+                        {r.live && (
+                          <span className="tabular shrink-0 rounded bg-live-50 px-1 text-[0.6875rem] font-bold text-live-600" dir="ltr">
+                            {r.live.goalsFor}-{r.live.goalsAgainst}{r.live.minute ? ` ${r.live.minute}` : ''}
+                          </span>
+                        )}
                       </button>
                     </td>
                     <td className="text-center">{r.played}</td>

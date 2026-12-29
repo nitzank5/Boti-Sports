@@ -110,6 +110,10 @@ export interface StandingRow {
   points: number;
   zoneColor: string | null;
   zoneName: string | null;
+  /** Live table only: places moved because of the matches in play (+2 = up two). */
+  move?: number;
+  /** Live table only: this team's match in play, its goals first. */
+  live?: { goalsFor: number; goalsAgainst: number; minute: string | null };
 }
 
 export interface StandingsResponse extends ApiEnvelope {
@@ -119,6 +123,8 @@ export interface StandingsResponse extends ApiEnvelope {
   zones: { name: string; color: string }[];
   scorers: LeaderEntry[]; // top 10, this competition
   assists: LeaderEntry[];
+  /** Matches are in play: the groups' rows include them (see shared/live-table.ts). */
+  live?: boolean;
 }
 
 /** A player in a league leaderboard (top scorers / assists). */
